@@ -140,6 +140,7 @@ export async function firmSnapshot(me: Address) {
   return {
     now,
     me,
+    isOperator: await isOperator(me),
     label: L[me.toLowerCase()] ?? null,
     firm: firm as { active: boolean; nettingOptIn: boolean; maxMaturityGapDays: number; riskTier: number; flag: number },
     balance: String(balance),
@@ -164,6 +165,14 @@ export async function nettingPlan(viewer: Address | "operator") {
   const plan = planNetting(edges, firms, { now });
   const L = labels();
   const me = viewer === "operator" ? null : viewer.toLowerCase();
+  // Mahsuba katılmamış firmaya "katılırsan ne kapanır" göstermek için: kendisini uygun sayarak planı yeniden hesapla.
+  let potential: { cycles: number; amount: string } | null = null;
+  const mine = me ? firms.find((f) => f.address.toLowerCase() === me) : undefined;
+  if (mine && !mine.eligible) {
+    const alt = planNetting(edges, firms.map((f) => (f === mine ? { ...f, eligible: true, maxGapDays: f.maxGapDays || 30 } : f)), { now });
+    const cs = alt.cycles.filter((c) => c.firms.some((f) => f.toLowerCase() === me));
+    potential = { cycles: cs.length, amount: cs.reduce((a, c) => a + c.amount, 0n).toString() };
+  }
   const neighbours = new Set(obls.filter((o) => me && (o.debtor.toLowerCase() === me || o.creditor.toLowerCase() === me)).flatMap((o) => [o.debtor.toLowerCase(), o.creditor.toLowerCase()]));
   const anon = new Map<string, string>();
   const name = (a: string) => {
@@ -181,6 +190,7 @@ export async function nettingPlan(viewer: Address | "operator") {
   const s = plan.stats;
   return {
     cycles,
+    potential,
     needsReconfirm: me ? plan.needsReconfirm.filter((id) => obls.find((o) => o.id === id && o.creditor.toLowerCase() === me)) : plan.needsReconfirm,
     stats: { grossBefore: s.grossBefore.toString(), grossAfter: s.grossAfter.toString(), netted: s.netted.toString(), lowerBound: s.lowerBound.toString(), efficiencyBps: s.efficiencyBps, edges: s.edgesConsidered },
     graph: viewer === "operator" ? { nodes: firms.map((f) => ({ address: f.address, label: name(f.address), eligible: f.eligible })), edges: obls.filter((o) => o.status === Status.Active || o.status === Status.Frozen).map((o) => ({ id: o.id, from: o.debtor, to: o.creditor, remaining: o.remaining, status: o.status, financed: o.financed })) } : null,

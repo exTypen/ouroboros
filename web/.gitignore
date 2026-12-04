@@ -3,3 +3,4 @@ dist/
 data/demo-keys.json
 .vercel
 .env*
+dist-api/

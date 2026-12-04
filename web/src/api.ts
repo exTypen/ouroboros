@@ -21,7 +21,7 @@ export type Obligation = {
   status: number; financed: boolean; frozenBy: Address; counterparty: Address; counterpartyLabel: string | null; debtorTier?: number;
 };
 export type Snapshot = {
-  now: number; me: Address; label: string | null;
+  now: number; me: Address; isOperator: boolean; label: string | null;
   firm: { active: boolean; nettingOptIn: boolean; maxMaturityGapDays: number; riskTier: number; flag: number };
   balance: string; autoPayAllowance: string; gas: string;
   obligations: Obligation[];
@@ -29,7 +29,7 @@ export type Snapshot = {
 };
 export type PlanCycle = { ids: Hex[]; amount: string; firms: string[]; dueSpreadDays: number; calldata: Hex; mine: { id: Hex; side: string }[] };
 export type Plan = {
-  cycles: PlanCycle[]; needsReconfirm: Hex[];
+  cycles: PlanCycle[]; needsReconfirm: Hex[]; potential: null | { cycles: number; amount: string };
   stats: { grossBefore: string; grossAfter: string; netted: string; lowerBound: string; efficiencyBps: number; edges: number };
   graph: null | { nodes: { address: Address; label: string; eligible: boolean }[]; edges: { id: Hex; from: Address; to: Address; remaining: string; status: number; financed: boolean }[] };
 };

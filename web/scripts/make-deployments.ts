@@ -11,7 +11,7 @@ const out = {
     chainId: Number(c.chainId), blockchainID: c.blockchainID,
     rpc: process.env.C_RPC ?? (fuji ? "https://api.avax-test.network/ext/bc/C/rpc" : "http://127.0.0.1:9650/ext/bc/C/rpc"),
     explorer: process.env.C_EXPLORER ?? (fuji ? "https://testnet.snowtrace.io" : "http://localhost"),
-    MockTRY: c.MockTRY, ERC20TokenHome: c.ERC20TokenHome, OuroborosPool: c.OuroborosPool,
+    Stable: c.Stable, stableDecimals: Number(c.stableDecimals), stableSymbol: c.stableSymbol, ERC20TokenHome: c.ERC20TokenHome, OuroborosPool: c.OuroborosPool,
   },
   l1: {
     chainId: Number(l.chainId), blockchainID: l.blockchainID, name: process.env.L1_NAME ?? "Ouroboros L1",

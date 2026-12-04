@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import { type LucideIcon, Copy, FileText, Landmark, LayoutGrid, Network, RefreshCw, Zap } from "lucide-react";
 import { api, login, type Plan, type Session, type Snapshot } from "./api";
 import { connect, D } from "./chain";
+import { derive } from "./derive";
 import { short } from "./fmt";
-import { Mock, TxToasts } from "./ui";
+import { Mark, Mock, TxToasts } from "./ui";
+import Login from "./Login";
+import Marketing from "./Marketing";
 import Panel from "./screens/Panel";
 import Invoices from "./screens/Invoices";
 import Cycles from "./screens/Cycles";
@@ -10,15 +14,35 @@ import Financing from "./screens/Financing";
 import Lp from "./screens/Lp";
 import Operator from "./screens/Operator";
 
-const TABS = ["Tek bakiye", "Faturalar", "Döngüler", "Erken ödeme", "Finansör", "Operatör"] as const;
-type Tab = (typeof TABS)[number];
+const PAGES = { genel: "Genel bakış", faturalar: "Faturalar", mahsup: "Mahsup", "erken-odeme": "Erken ödeme", finansor: "Finansör havuzu", operator: "Ağ yönetimi" } as const;
+export type Page = keyof typeof PAGES;
+const ICON: Record<Page, LucideIcon> = {
+  genel: LayoutGrid, faturalar: FileText, mahsup: RefreshCw, "erken-odeme": Zap, finansor: Landmark, operator: Network,
+};
+const fromHash = (): Page => {
+  const h = location.hash.replace(/^#\/?/, "") as Page;
+  return h in PAGES ? h : "genel";
+};
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
-  const [tab, setTab] = useState<Tab>("Tek bakiye");
+  const [page, setPage] = useState<Page>(fromHash());
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [at, setAt] = useState<number>(0);
+  const [, tick] = useState(0);
+
+  const go = useCallback((p: Page) => {
+    location.hash = `/${p}`;
+    setPage(p);
+    window.scrollTo(0, 0);
+  }, []);
+  useEffect(() => {
+    const on = () => setPage(fromHash());
+    window.addEventListener("hashchange", on);
+    return () => window.removeEventListener("hashchange", on);
+  }, []);
 
   const refresh = useCallback(async () => {
     if (!session) return;
@@ -27,6 +51,7 @@ export default function App() {
       setSnap(s);
       setPlan(p);
       setErr(null);
+      setAt(Date.now());
     } catch (e) {
       setErr((e as Error).message);
     }
@@ -35,75 +60,109 @@ export default function App() {
   useEffect(() => {
     void refresh();
     const t = setInterval(refresh, 8000); // ICM/ICTT durumları birkaç saniyede değişir
-    return () => clearInterval(t);
+    const u = setInterval(() => tick((x) => x + 1), 1000);
+    return () => (clearInterval(t), clearInterval(u));
   }, [refresh]);
 
-  if (!session)
+  // Firma kaydı olmayan operatör: firma menüsü anlamsız, doğrudan konsola.
+  const opOnly = !!snap && snap.isOperator && !snap.firm.active;
+  useEffect(() => {
+    if (opOnly && ["genel", "faturalar", "mahsup", "erken-odeme"].includes(page)) go("operator");
+  }, [opOnly, page, go]);
+
+  // Oturum yokken: kök adres tanıtım sayfası, #/giris giriş ekranı. Girişten sonra genel bakışa.
+  if (!session) {
+    if (location.hash !== "#/giris") return <Marketing />;
+    return <Login onLogin={async () => { setSession(await login(await connect())); go("genel"); }} />;
+  }
+
+  const d = snap ? derive(snap, plan) : null;
+  const ago = at ? Math.round((Date.now() - at) / 1000) : null;
+  const name = snap?.label ?? (snap?.isOperator ? "Ağ operatörü" : snap?.firm.active ? "Kayıtlı firma" : "Kayıtsız adres");
+  const item = (p: Page, n?: number | null, warn?: boolean) => {
+    const I = ICON[p];
     return (
-      <div className="landing">
-        <div className="brand big">Ouroboros</div>
-        <h1>OSB'nizin fatura borçları, tek bakiyede.</h1>
-        <p>Kapalı borç zincirleri nakit harcamadan silinir; kalan borç vadede otomatik ödenir; bekleyemeyen faturanız havuzdan erken ödenir.</p>
-        <ul className="landing-points">
-          <li>Faturalarınız yalnızca konsorsiyum validatörlerinin gördüğü izinli Ouroboros L1'inde.</li>
-          <li>Mahsup net pozisyonunuzu değiştirmez; yalnızca karşılıklı borçları kapatır.</li>
-          <li>Erken ödemede C-Chain'deki finansör havuzu faturanızı değil, yalnızca bir taahhüt hash'ini görür.</li>
-        </ul>
-        <button
-          className="primary big"
-          onClick={async () => {
-            try {
-              setSession(await login(await connect()));
-            } catch (e) {
-              setErr((e as Error).message);
-            }
-          }}
-        >
-          Hesabımla giriş yap
-        </button>
-        <div className="hint">Giriş bir imza ister; işlem göndermez, ücret yoktur. Test ağı: Avalanche Fuji + Ouroboros L1 (chainId {D.l1.chainId}).</div>
-        {err && <div className="err">{err}</div>}
-        <div className="footer">
-          Demo: TL <Mock>test token (mTRY)</Mock> · e-Fatura kaydı <Mock>GİB entegrasyonu simüle</Mock> · KYB <Mock>operatör onayı</Mock>
-        </div>
-      </div>
+      <button key={p} className={p === page ? "nav-item active" : "nav-item"} onClick={() => go(p)}>
+        <I size={17} strokeWidth={1.75} />
+        {PAGES[p]}
+        {n ? <span className={warn ? "nav-count warn" : "nav-count"}>{n}</span> : null}
+      </button>
     );
+  };
 
   return (
-    <div className="app">
-      <header>
-        <div className="brand">Ouroboros</div>
-        <nav>
-          {TABS.map((t) => (
-            <button key={t} className={t === tab ? "tab active" : "tab"} onClick={() => setTab(t)}>
-              {t}
-            </button>
-          ))}
-        </nav>
-        <div className="who">
-          <div className="who-name">{snap?.label ?? (snap?.firm.active ? "Kayıtlı firma" : "Firma kaydı yok")}</div>
-          <div className="who-addr">{short(session.address)}</div>
+    <div className="shell">
+      <aside className="side">
+        <div className="side-top"><div className="brand"><Mark /><span className="brand-text">ouroboros</span></div></div>
+        <div className="side-nav">
+          {!opOnly && (
+            <nav className="nav-group">
+              <div className="nav-label">Firma</div>
+              {item("genel")}
+              {item("faturalar", d?.invoiceActions, true)}
+              {item("mahsup", d?.cycles)}
+              {item("erken-odeme", d?.financeable.length)}
+            </nav>
+          )}
+          <nav className="nav-group">
+            <div className="nav-label">Piyasa</div>
+            {item("finansor")}
+          </nav>
+          {snap?.isOperator && (
+            <nav className="nav-group">
+              <div className="nav-label">Yönetim</div>
+              {item("operator")}
+            </nav>
+          )}
         </div>
-      </header>
-      {err && <div className="err banner">{err}</div>}
-      <main>
-        {!snap ? (
+        <div className="side-foot">
+          <div className="who">
+            <span className="avatar">{name.slice(0, 1)}</span>
+            <div style={{ minWidth: 0 }}>
+              <div className="who-name">{name}</div>
+              <div className="who-addr">
+                {short(session.address)}
+                <button title="Adresi kopyala" aria-label="Adresi kopyala" onClick={() => navigator.clipboard.writeText(session.address)}><Copy size={12} /></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <div className="content">
+        <div className="topbar">
+          <div className="firm-switch">
+            <span className="avatar sq">{name.slice(0, 1)}</span>
+            <div>
+              <div className="t">{name}{snap?.isOperator && snap.firm.active ? <span className="muted"> · operatör</span> : null}</div>
+              <div className="s">{snap?.firm.active ? `KYB onaylı · risk sınıfı ${snap.firm.riskTier || "—"}` : short(session.address)}</div>
+            </div>
+          </div>
+          <span className="net" title="Ouroboros L1 ve Avalanche Fuji C-Chain">
+            <i className={ago !== null && ago < 30 ? "dot" : "dot stale"} />
+            L1 {D.l1.chainId} · Fuji · {ago === null ? "bağlanıyor" : `${ago} sn önce`}
+          </span>
+        </div>
+        {err && <div className="page" style={{ paddingBottom: 0 }}><div className="banner">{err}</div></div>}
+        {!snap || !d ? (
           <div className="loading">Ouroboros L1'den veriler okunuyor…</div>
         ) : (
           <>
-            {tab === "Tek bakiye" && <Panel s={snap} plan={plan} refresh={refresh} />}
-            {tab === "Faturalar" && <Invoices s={snap} refresh={refresh} />}
-            {tab === "Döngüler" && <Cycles s={snap} plan={plan} refresh={refresh} session={session} />}
-            {tab === "Erken ödeme" && <Financing s={snap} refresh={refresh} />}
-            {tab === "Finansör" && <Lp me={session.address} />}
-            {tab === "Operatör" && <Operator session={session} />}
+            {page === "genel" && <Panel s={snap} d={d} plan={plan} refresh={refresh} go={go} />}
+            {page === "faturalar" && <Invoices s={snap} d={d} refresh={refresh} go={go} />}
+            {page === "mahsup" && <Cycles s={snap} d={d} plan={plan} refresh={refresh} />}
+            {page === "erken-odeme" && <Financing s={snap} d={d} refresh={refresh} />}
+            {page === "finansor" && <Lp me={session.address} />}
+            {page === "operator" && (snap.isOperator ? <Operator session={session} /> : <div className="loading">Bu bölüm yalnızca ağ operatörleri içindir.</div>)}
           </>
         )}
-      </main>
+        <footer className="footer">
+          Demo: <Mock>Fuji test {D.c.stableSymbol}</Mock> <Mock>e-Fatura: GİB simüle</Mock> <Mock>KYB: operatör onayı</Mock>
+          <span>· kontratlar, ICM, ICTT ve L1 precompile'ları gerçek</span>
+        </footer>
+      </div>
       <TxToasts />
-      <footer className="footer">
-        Demo parçaları: TL <Mock>test token (mTRY)</Mock> · e-Fatura kaydı <Mock>GİB entegrasyonu simüle</Mock> · KYB <Mock>operatör onayı</Mock>. Kontratlar, ICM, ICTT ve L1 precompile'ları gerçek.
-      </footer>
     </div>
   );
 }
+
