@@ -1,0 +1,21 @@
+PASS  token yok -> 401
+PASS  yanlış token -> 401
+PASS  jüri: eth_chainId = 0x1e61 (7777)
+PASS  jüri: eth_getCode (ledger kodu var)
+PASS  jüri: demo tx makbuzu (status 0x1)
+PASS  jüri: listede olmayan tx reddedilir
+PASS  jüri: eth_call (ticari veri) reddedilir
+PASS  jüri: eth_getLogs reddedilir
+PASS  jüri: eth_getStorageAt reddedilir
+PASS  jüri: eth_sendRawTransaction reddedilir
+PASS  jüri: blok başlığı var, tx gövdeleri yok (fullTx zorla false)
+PASS  jüri: batch içinde karışık (1 izinli + 1 red)
+PASS  operatör: eth_call izinli
+PASS  operatör: debug_ reddedilir
+PASS  cüzdan: eth_getTransactionCount izinli
+PASS  cüzdan: eth_call reddedilir
+PASS  cüzdan: eth_getLogs reddedilir
+PASS  cüzdan: makbuz var ama olaylar silinmiş
+PASS  cüzdan: blokta tx listesi yok
+PASS  cüzdan: getTransactionByHash (calldata) reddedilir
+== rpc-gate: 20 geçti, 0 kaldı

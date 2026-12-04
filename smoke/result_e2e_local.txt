@@ -1,0 +1,31 @@
+== Ouroboros e2e (yerel) 2026-12-03T23:21:51Z
+C-Chain id 1337, L1 id 7777
+C-Chain: MockTRY 0x686d75D2Cc80890286fCe3F738AA111568D63529 | ERC20TokenHome 0x764a0e52e145BF7c970A0677856f2242fD06DB81 | OuroborosPool 0xEC1bf080BDFBbBa102603Cc1C55aFd215C694a2b
+L1     : ERC20TokenRemote 0x724820e539ae50f5fe7434fc9a6Cd2B17F832D31 | Registry 0x1AA001Cd20F35F3F4EF1A945053CeE4Acc24aDb4 | Ledger 0xcad00692aa206527F64Fc683dB0f711dc49CB176 | Gateway 0x68adE62397958E78A728313D27d3B1227Abf93d3
+PASS  7 kontrat dağıtıldı (L1'de deployer allowlist: yalnızca admin)
+PASS  Registry = TxAllowList Manager (rol 3)
+PASS  Registry = NativeMinter Enabled (rol 1)
+PASS  ledger<->gateway, gateway<->pool bağlandı
+PASS  ICTT remote home'a kayıtlı (relayer teslim etti)
+firmalar: A(alıcı) 0x4851d9569380EC3DC73722e211cE26244B594ed1  B(satıcı) 0xF41B956504d665F3D4995829610E19832a2de73f  C 0x8C1A237E69d3B2c7E3ad987C929509f1EF4014af
+PASS  onboard öncesi A L1'e tx gönderemez (TxAllowList)
+PASS  onboard: A allowlist'te (rol 1), Registry precompile'ı çağırdı
+PASS  onboard: A'ya 1 ORB gaz basıldı (NativeMinter)
+PASS  firmalar kendi mahsup politikalarını açtı (kendi imzalarıyla, kendi ORB gazlarıyla)
+PASS  LP havuza 1.000.000 mTRY yatırdı (ERC-4626)
+PASS  A'nın tek bakiyesi L1'de 200.000 TRY.d (relayer teslim etti)
+PASS  e-Fatura KABUL kaydı: A, B'ye 100.000 TL borçlu (60 gün)
+      requestFinancing tx: 0x77dba4585d0a2001ea8b73e3f0aa1e272e758298905c77f340d277ccd67e184c 0x1
+PASS  havuz C-Chain'de anlaşmayı finanse etti (ICM talep) (relayer teslim etti)
+PASS  satıcı B avansı L1'de aldı (ICTT sendAndCall) (relayer teslim etti)
+      avans 90.000, iskonto (havuz ücreti) 7397254566210045662101 wei
+PASS  A ödedi -> B holdback aldı (B toplam = yüz - ücret)
+PASS  havuz geri ödemeyi aldı (ICTT sendAndCall REPAY) (relayer teslim etti)
+PASS  LP kazancı = iskonto ücreti (totalAssets 1007397254566210045662101)
+PASS  köprü değişmezi: C'de kilitli mTRY == L1 TRY.d arzı (192602745433789954337899)
+      settleCycle tx: 0xbab26cea2cd458de5b3c964fc03a391cbefc29f615f99ccb599e01c141058d3c 0x1
+PASS  döngü mahsubu: A->B 100 -> 20, nakit hareketi yok
+PASS  A'nın net pozisyonu değişmedi
+PASS  deaktive edilen C artık L1'e tx gönderemez
+-- demo tx'leri (L1/C): 7 dağıtım + akış tx'leri; adresler yukarıda
+== SONUÇ: TÜM ADIMLAR GEÇTİ

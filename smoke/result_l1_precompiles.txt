@@ -1,0 +1,12 @@
+admin=0x8db97C7cEcE249c2b98bDC0226Cc4C2A57BF52FC firma1=0x501cDff3A7912ed9BB40D36d134434691c1bc4a4 izinsiz=0x75F3c6009B86E311594DdDe41a908F76EB9074fe
+PASS  NativeMinter: firmaya 1 ORB basıldı
+PASS  TxAllowList: izinsiz cüzdanın tx'i reddedildi ->  cannot issue transaction from non-allow listed address: 0x75F3c6009B86E311594DdDe41a908F76EB9074fe
+PASS  TxAllowList: firma Enabled (rol=1)
+PASS  TxAllowList: izinli firma tx gönderebildi
+PASS  DeployerAllowList: izinsiz deploy reddedildi -> Error: Failed to estimate gas: server returned an error response: error code -32000: tx.origin 0x501cDff3A7912ed9BB40D36d134434691c1bc4a4 is not authorized to d
+PASS  DeployerAllowList: admin deploy edebildi
+PASS  FeeManager: getFeeConfig -> 15000000 [1.5e7] 2 30000000 [3e7] 1000000000 [1e9] 36 0 1000000 [1e6] 200000 [2e5] 
+PASS  FeeManager: minBaseFee 25 gwei -> 1 gwei olarak değiştirildi (1000000000 [1e9])
+PASS  FeeManager: admin olmayan firma ücreti değiştiremedi
+PASS  RewardManager: ücret alıcısı = 0x000000000000000000000000000000000000dEaD
+PASS  RewardManager: tx ücreti hazineye aktı (123458498055022885 -> 128054911954498885 wei)
