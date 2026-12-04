@@ -1,0 +1,47 @@
+{
+  "_not": "TASLAK. <...> alanları insan kararı veya Fuji dağıtımından sonra doldurulur. Uydurma değer yazmayın. Dosyayı hackathon.json olarak kopyalayın.",
+  "project": {
+    "name": "Ouroboros",
+    "oneLiner": "OSB'deki KOBİ'lerin fatura borçlarını izinli bir Avalanche L1'de nakitsiz mahsup eden, kalanını C-Chain havuzundan erken ödeten tek bakiye.",
+    "tracks": ["payments", "rwa", "infra"]
+  },
+  "team": [{ "name": "<ad>", "github": "<kullanıcı>", "role": "<rol>" }],
+  "links": {
+    "repository": "<fork URL>",
+    "demoVideo": "<≤2.5 dk video URL>",
+    "liveDemo": "<Vercel URL>"
+  },
+  "network": "l1",
+  "l1Bonus": true,
+  "l1": {
+    "name": "Ouroboros L1",
+    "chainId": "<L1_CHAIN_ID>",
+    "rpcUrl": "https://<alan>/v/<jüri-token>",
+    "explorer": "<explorer URL veya rpc-gate notu>",
+    "gasToken": "ORB",
+    "whyNotCChain": "Fatura grafiği firmaların ticari sırrıdır (kim kime ne kadar borçlu); C-Chain'de herkes okur. Ouroboros L1'i veriyi yalnızca konsorsiyum validatörlerine açar (validatorOnly + allowedNodes), yalnızca KYB'li firmaların işlem göndermesine izin verir (TxAllowList, DeployerAllowList) ve firmalara AVAX yerine onboard'da kendi gaz tokenını basar (NativeMinter). Finansman havuzu C-Chain'de kalır; ICM/ICTT ile yalnızca tuzlu taahhüt ve tutar geçer."
+  },
+  "deployments": [
+    { "name": "MockTRY", "role": "Test TL token (mock)", "chainId": 43113, "address": "<0x..>", "deployTx": "<0x..>", "verified": false },
+    { "name": "ERC20TokenHome", "role": "ICTT home: mTRY kilitler", "chainId": 43113, "address": "<0x..>", "deployTx": "<0x..>", "verified": false },
+    { "name": "OuroborosPool", "role": "ERC-4626 finansman havuzu", "chainId": 43113, "address": "<0x..>", "deployTx": "<0x..>", "verified": false },
+    { "name": "ERC20TokenRemote", "role": "ICTT remote: TRY.d tek bakiye", "chainId": "<L1_CHAIN_ID>", "address": "<0x..>", "deployTx": "<0x..>", "verified": false },
+    { "name": "OuroborosRegistry", "role": "Firma kaydı, KYB, gaz basımı", "chainId": "<L1_CHAIN_ID>", "address": "<0x..>", "deployTx": "<0x..>", "verified": false },
+    { "name": "OuroborosLedger", "role": "Fatura kaydı, mahsup, ödeme", "chainId": "<L1_CHAIN_ID>", "address": "<0x..>", "deployTx": "<0x..>", "verified": false },
+    { "name": "OuroborosGateway", "role": "Finansman geçidi (ICM/ICTT)", "chainId": "<L1_CHAIN_ID>", "address": "<0x..>", "deployTx": "<0x..>", "verified": false }
+  ],
+  "demoTransactions": [
+    { "what": "Firma onboarding (allowlist + gaz basımı)", "chainId": "<L1_CHAIN_ID>", "txHash": "<0x..>" },
+    { "what": "Döngü mahsubu (settleCycle)", "chainId": "<L1_CHAIN_ID>", "txHash": "<0x..>" },
+    { "what": "Finansman talebi (ICM)", "chainId": "<L1_CHAIN_ID>", "txHash": "<0x..>" },
+    { "what": "Havuz kararı ve avans (ICTT sendAndCall)", "chainId": 43113, "txHash": "<0x..>" },
+    { "what": "Geri ödeme (ICTT REPAY)", "chainId": "<L1_CHAIN_ID>", "txHash": "<0x..>" }
+  ],
+  "mocked": [
+    "TL token: MockTRY (mTRY) test token; üründe lisanslı e-para TL",
+    "e-Fatura KABUL oracle: operatör anahtarı attestInvoice çağırır; GİB/entegratör bağlantısı yok",
+    "KYB: operatör elle onboard eder",
+    "Risk sınıfları operatör tarafından atanır; skor modeli yok"
+  ],
+  "aiTools": "<insan doldurur: ör. Claude — mimari, kontratlar, testler, smoke testleri, dokümantasyon>"
+}
