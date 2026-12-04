@@ -12,7 +12,7 @@ export enum Status {
 export type Address = `0x${string}`;
 export type Hex32 = `0x${string}`;
 
-/** Ledger'daki bir borç kenarı (debtor -> creditor). Tutarlar 18 ondalıklı TL token birimi. */
+/** Ledger'daki bir borç kenarı (debtor -> creditor). Tutarlar stabil coin'in en küçük birimi (USDC: 6 ondalık). */
 export interface Edge {
   id: Hex32; // keccak256(ETTN)
   debtor: Address;
@@ -49,7 +49,7 @@ export const CHAIN_RULES = {
 export interface PlanOptions {
   now: number;
   maxCycleLength?: number; // varsayılan 8
-  /** Bir döngüde en az bu kadar TL silinmiyorsa gaz harcamaya değmez (18 ondalık). */
+  /** Bir döngüde en az bu kadar tutar silinmiyorsa gaz harcamaya değmez (token birimi). */
   minAmount?: bigint;
   /** Arama bütçesi (DFS düğüm ziyareti). Büyük grafiklerde süreyi sınırlar. */
   searchBudget?: number;

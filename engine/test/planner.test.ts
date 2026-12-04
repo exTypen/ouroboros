@@ -122,7 +122,7 @@ describe("planNetting", () => {
     }
   });
 
-  it("demo OSB verisi: değer-nötr ve ≥ %15 brüt azalma", () => {
+  it("demo ağ verisi: değer-nötr ve ≥ %15 brüt azalma", () => {
     const { firms, edges } = demoDataset(NOW);
     const { plan } = applyAndCheck(edges, firms);
     expect(plan.cycles.length).toBeGreaterThan(0);

@@ -12,7 +12,7 @@ import { lc, validateCycle } from "./validate.js";
  * 4. Her döngü, kontratın kontrollerini birebir taklit eden `validateCycle`'dan geçer.
  *
  * Mahsup değer-nötrdür: her firmada giren ve çıkan aynı tutarda azalır, net pozisyon değişmez.
- * Optimal (MTCS / min-cost flow) çözüm yol haritasında; açgözlü yöntem küçük OSB grafiklerinde yeterli.
+ * Optimal (MTCS / min-cost flow) çözüm yol haritasında; açgözlü yöntem küçük ağ grafiklerinde yeterli.
  */
 export function planNetting(edgesIn: Edge[], firmsIn: FirmPolicy[], opts: PlanOptions): Plan {
   const now = opts.now;

@@ -6,7 +6,7 @@ import { Status, type Edge, type FirmPolicy } from "./types.js";
 
 /**
  * Kullanım:
- *   tsx src/cli.ts --demo                    # kurgusal OSB verisiyle çalıştır
+ *   tsx src/cli.ts --demo                    # kurgusal ağ verisiyle çalıştır
  *   tsx src/cli.ts graph.json [--out plan.json]
  * graph.json: { now, firms: FirmPolicy[], edges: Edge[] (remaining string) }
  */
@@ -28,7 +28,7 @@ if (args[0] === "--demo" || !args[0]) {
 }
 
 const label = (a: string) => firms.find((f) => f.address.toLowerCase() === a.toLowerCase())?.label ?? a.slice(0, 10);
-const tl = (x: bigint) => `${(Number(x / 10n ** 15n) / 1000).toLocaleString("tr-TR", { maximumFractionDigits: 0 })} TL`;
+const tl = (x: bigint) => `${(Number(x) / 1e6).toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USDC`;
 
 const plan = planNetting(edges, firms, { now: t });
 const before = netPositions(edges);

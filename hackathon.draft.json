@@ -2,7 +2,7 @@
   "_not": "TASLAK. <...> alanları insan kararı veya Fuji dağıtımından sonra doldurulur. Uydurma değer yazmayın. Dosyayı hackathon.json olarak kopyalayın.",
   "project": {
     "name": "Ouroboros",
-    "oneLiner": "OSB'deki KOBİ'lerin fatura borçlarını izinli bir Avalanche L1'de nakitsiz mahsup eden, kalanını C-Chain havuzundan erken ödeten tek bakiye.",
+    "oneLiner": "Birbirine fatura kesen şirketlerin borçlarını izinli bir Avalanche L1'de nakitsiz mahsup eden, kalanını C-Chain havuzundan erken ödeten tek bakiye.",
     "tracks": ["payments", "rwa", "infra"]
   },
   "team": [{ "name": "<ad>", "github": "<kullanıcı>", "role": "<rol>" }],
