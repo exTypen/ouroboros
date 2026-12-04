@@ -173,4 +173,5 @@ const server = http.createServer(async (req, res) => {
   send(200, batch ? out : out[0]);
 });
 
-server.listen(PORT, () => console.log(`rpc-gate :${PORT} -> ${UPSTREAM} (${tokens.length} token)`));
+const HOST = process.env.HOST ?? "127.0.0.1"; // dışarıya yalnızca TLS ters vekil (Caddy) üzerinden
+server.listen(PORT, HOST, () => console.log(`rpc-gate ${HOST}:${PORT} -> ${UPSTREAM} (${tokens.length} token)`));

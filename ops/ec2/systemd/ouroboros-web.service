@@ -1,0 +1,34 @@
+[Unit]
+Description=Ouroboros web API (firm/operator views over the L1)
+After=rpc-gate.service network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+DynamicUser=yes
+# L1_RPC_URL (operatör token'lı rpc-gate URL'i) burada; dosya root:root 0600, systemd okur.
+EnvironmentFile=/etc/ouroboros/web.env
+Environment=NODE_ENV=production PORT=8787
+WorkingDirectory=/opt/ouroboros/web/current
+ExecStart=/usr/bin/node dist-api/server.mjs
+Restart=always
+RestartSec=3
+TimeoutStopSec=15
+MemoryMax=512M
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

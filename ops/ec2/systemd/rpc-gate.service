@@ -1,0 +1,32 @@
+[Unit]
+Description=rpc-gate: token-gated JSON-RPC proxy for the Ouroboros L1
+After=avalanchego.service network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+DynamicUser=yes
+LoadCredential=rpc-gate.json:/etc/ouroboros/rpc-gate.json
+Environment=RPC_GATE_CONFIG=%d/rpc-gate.json HOST=127.0.0.1 NODE_ENV=production
+ExecStart=/usr/bin/node /opt/ouroboros/rpc-gate/server.mjs
+Restart=always
+RestartSec=3
+TimeoutStopSec=15
+MemoryMax=512M
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,7 @@
+[Unit]
+Description=Ouroboros deep health check (restarts a hung service after 3 consecutive failures)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/ouroboros/bin/ouroboros-healthcheck
+TimeoutStartSec=90

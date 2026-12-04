@@ -1,0 +1,47 @@
+# {$OUROBOROS_HOST} /etc/default/caddy'den gelir; virgülle birden çok ad olabilir (ör. "ouroboros.extypen.me, 63-181-98-224.sslip.io").
+{$OUROBOROS_HOST} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	# Token'lı L1 JSON-RPC: /v/<token> (jüri, cüzdan, operatör). Düğüm RPC'si dışarıya hiç açılmaz.
+	handle /v/* {
+		reverse_proxy 127.0.0.1:8545
+	}
+	handle /rpc-health {
+		rewrite * /health
+		reverse_proxy 127.0.0.1:8545
+	}
+
+	# Firma / operatör API'si
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8787 {
+			lb_try_duration 5s
+		}
+	}
+
+	# Arayüz (SPA). Hash'li varlıklar kalıcı önbellek, index.html hiç önbelleğe alınmaz.
+	handle {
+		root * /opt/ouroboros/web/current/dist
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@html not path /assets/*
+		header @html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output file /var/log/caddy/ouroboros.log {
+			roll_size 50MiB
+			roll_keep 5
+		}
+		format json
+	}
+}

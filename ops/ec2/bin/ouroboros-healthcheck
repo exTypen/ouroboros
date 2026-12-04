@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Dakikada bir (systemd timer) çalışır. Süreç ayakta ama yanıt vermiyorsa systemd'nin Restart=always'i bunu görmez;
+# bu betik derin kontrol yapar ve aynı servis art arda 3 kez başarısızsa onu yeniden başlatır.
+# Sonuçlar journal'a: journalctl -t ouroboros-health
+set -uo pipefail
+. /etc/ouroboros/l1.env            # S=<subnetID> B=<blockchainID>
+STATE=/run/ouroboros-health; mkdir -p "$STATE"
+THRESHOLD=3
+log() { logger -t ouroboros-health -p "user.$1" "$2"; }
+rpc() { curl -fsS --max-time 8 -H content-type:application/json --data "$2" "$1"; }
+
+check() { # check <service> <komut...>
+  local svc=$1; shift
+  if "$@" >/dev/null 2>&1; then
+    [ -f "$STATE/$svc" ] && log notice "$svc recovered"
+    rm -f "$STATE/$svc"; return
+  fi
+  local n=$(( $(cat "$STATE/$svc" 2>/dev/null || echo 0) + 1 )); echo $n >"$STATE/$svc"
+  log err "$svc check failed ($n/$THRESHOLD)"
+  if [ $n -ge $THRESHOLD ]; then
+    log crit "$svc restarting after $n consecutive failures"
+    systemctl restart "$svc"; rm -f "$STATE/$svc"
+  fi
+}
+
+l1_ok() {
+  rpc http://127.0.0.1:9650/ext/info "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"info.isBootstrapped\",\"params\":{\"chain\":\"$B\"}}" | grep -q '"isBootstrapped":true' &&
+  rpc "http://127.0.0.1:9650/ext/bc/$B/rpc" '{"jsonrpc":"2.0","id":1,"method":"eth_chainId"}' | grep -q '"result"'
+}
+gate_ok()    { curl -fsS --max-time 5 http://127.0.0.1:8545/health | grep -q '"ok":true'; }
+web_ok()     { curl -fsS --max-time 15 http://127.0.0.1:8787/api/health | grep -q '"l1ChainId"'; }
+relayer_ok() { curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:8180/health; }
+
+check avalanchego l1_ok
+check rpc-gate gate_ok
+check ouroboros-web web_ok
+check icm-relayer relayer_ok
+
+# Uyarılar (yeniden başlatma yok)
+use=$(df --output=pcent / | tail -1 | tr -dc 0-9)
+[ "$use" -ge 85 ] && log warning "disk usage ${use}%"
+bal=$(rpc http://127.0.0.1:9650/ext/bc/P "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"platform.getCurrentValidators\",\"params\":{\"subnetID\":\"$S\"}}" 2>/dev/null | jq -r '.result.validators[0].balance // empty')
+# L1 validatörü P-Chain bakiyesinden saniye başı ücret öder; biterse validatör pasife düşer ve L1 durur.
+[ -n "$bal" ] && [ "$bal" -lt 50000000 ] && log crit "L1 validator balance low: ${bal} nAVAX (top up: platform l1 increase-validator-balance)"
+exit 0
