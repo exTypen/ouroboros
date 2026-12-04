@@ -4,10 +4,22 @@
   "project": {
     "name": "Ouroboros",
     "oneLiner": "One balance for businesses that invoice each other: circular trade debts are netted without cash on a private Avalanche L1, and the remaining receivables are paid early from a C-Chain financing pool.",
-    "tracks": ["payments", "rwa"]
+    "tracks": [
+      "payments",
+      "rwa"
+    ]
   },
   "team": [
-    { "name": "TODO", "github": "TODO", "role": "TODO" }
+    {
+      "name": "Yasir Kılınç",
+      "github": "exTypen",
+      "role": "Developer"
+    },
+    {
+      "name": "Berat Karaca",
+      "github": "TODO",
+      "role": "Product"
+    }
   ],
   "links": {
     "repository": "https://github.com/exTypen/ouroboros",
@@ -20,27 +32,97 @@
   "l1": {
     "name": "Ouroboros L1",
     "chainId": 487731,
-    "rpcUrl": "TODO: https://ouroboros.extypen.me/v/<jury-token>",
-    "explorer": "TODO: no public explorer (private L1); decide what to put here",
+    "rpcUrl": "https://ouroboros.extypen.me/v/lPkwRPe-7o4Y6Zn06BSd7brFt9CfMot-",
+    "explorer": "https://ouroboros.extypen.me/v/lPkwRPe-7o4Y6Zn06BSd7brFt9CfMot-",
     "gasToken": "ORB",
     "whyNotCChain": "The invoice graph (which firm buys from which, how much, when it pays) is commercially sensitive and would be public on C-Chain. The L1 keeps state readable only by our validator (validatorOnly + allowedNodes), lets only KYB'd firms transact and deploy (TxAllowList, ContractDeployerAllowList), and mints its own gas token to firms at onboarding (NativeMinter). The financing pool stays on C-Chain next to USDC; only a salted commitment, amount, due date and risk tier cross over ICM/ICTT."
   },
   "deployments": [
-    { "name": "OuroborosPool", "role": "ERC-4626 financing pool for KYB'd financiers; decides early-payment requests by rule", "chainId": 43113, "address": "0x8d5569b5685C47E586D89f4D0Ab2031d3C5205F4", "deployTx": "0xfcadaf29ed3c48c8cf2b74b2ee4eb9365e551072002d2a17e43b08d28e3c2fb6", "verified": true },
-    { "name": "ERC20TokenHome", "role": "ICTT home: locks the USDC that backs USDC.d on the L1", "chainId": 43113, "address": "0xc599F6f65Ca1E262197fA5Ad08825704c862eD72", "deployTx": "0x4998663548bf14267c846318b7dbf05ef0d84bf99f8b5142d77f58ea1f8890ee", "verified": true },
-    { "name": "ERC20TokenRemote", "role": "ICTT remote: USDC.d, each firm's single balance on the L1", "chainId": 487731, "address": "0x75A529991eF2327d059a71f9bD0eE5C2E8f4a139", "deployTx": "0xbfae17fdd038f3d9d7b8f604fd362e8b4816f511a0cc2661c9b77adcf99aaa16", "verified": false },
-    { "name": "OuroborosRegistry", "role": "Firms, KYB status, risk tier, netting consent; allowlists firms and mints gas", "chainId": 487731, "address": "0x2bAc542EC7D084D7541100d845363428EE4fAcA9", "deployTx": "0xcb458edbb9b1d6aec2ecdea522b45dc679e676a4375926a879ec934ac5819064", "verified": false },
-    { "name": "OuroborosLedger", "role": "Invoices, cycle netting, payments, disputes, defaults", "chainId": 487731, "address": "0xc599F6f65Ca1E262197fA5Ad08825704c862eD72", "deployTx": "0x23ab36a889132acbd8f1ae25d22f543514cd1ef9a2159dafced435e6ddbee158", "verified": false },
-    { "name": "OuroborosGateway", "role": "Sends early-payment requests over ICM, receives advances and repays over ICTT", "chainId": 487731, "address": "0x8d5569b5685C47E586D89f4D0Ab2031d3C5205F4", "deployTx": "0x48f075ed544d71631e0d44e06a3d3ceb4351cb4f57bab050d940b1e933be17db", "verified": false }
+    {
+      "name": "OuroborosPool",
+      "role": "ERC-4626 financing pool for KYB'd financiers; decides early-payment requests by rule",
+      "chainId": 43113,
+      "address": "0x8d5569b5685C47E586D89f4D0Ab2031d3C5205F4",
+      "deployTx": "0xfcadaf29ed3c48c8cf2b74b2ee4eb9365e551072002d2a17e43b08d28e3c2fb6",
+      "verified": true
+    },
+    {
+      "name": "ERC20TokenHome",
+      "role": "ICTT home: locks the USDC that backs USDC.d on the L1",
+      "chainId": 43113,
+      "address": "0xc599F6f65Ca1E262197fA5Ad08825704c862eD72",
+      "deployTx": "0x4998663548bf14267c846318b7dbf05ef0d84bf99f8b5142d77f58ea1f8890ee",
+      "verified": true
+    },
+    {
+      "name": "ERC20TokenRemote",
+      "role": "ICTT remote: USDC.d, each firm's single balance on the L1",
+      "chainId": 487731,
+      "address": "0x75A529991eF2327d059a71f9bD0eE5C2E8f4a139",
+      "deployTx": "0xbfae17fdd038f3d9d7b8f604fd362e8b4816f511a0cc2661c9b77adcf99aaa16",
+      "verified": false
+    },
+    {
+      "name": "OuroborosRegistry",
+      "role": "Firms, KYB status, risk tier, netting consent; allowlists firms and mints gas",
+      "chainId": 487731,
+      "address": "0x2bAc542EC7D084D7541100d845363428EE4fAcA9",
+      "deployTx": "0xcb458edbb9b1d6aec2ecdea522b45dc679e676a4375926a879ec934ac5819064",
+      "verified": false
+    },
+    {
+      "name": "OuroborosLedger",
+      "role": "Invoices, cycle netting, payments, disputes, defaults",
+      "chainId": 487731,
+      "address": "0xc599F6f65Ca1E262197fA5Ad08825704c862eD72",
+      "deployTx": "0x23ab36a889132acbd8f1ae25d22f543514cd1ef9a2159dafced435e6ddbee158",
+      "verified": false
+    },
+    {
+      "name": "OuroborosGateway",
+      "role": "Sends early-payment requests over ICM, receives advances and repays over ICTT",
+      "chainId": 487731,
+      "address": "0x8d5569b5685C47E586D89f4D0Ab2031d3C5205F4",
+      "deployTx": "0x48f075ed544d71631e0d44e06a3d3ceb4351cb4f57bab050d940b1e933be17db",
+      "verified": false
+    }
   ],
   "demoTransactions": [
-    { "what": "A firm is onboarded: KYB'd, allowlisted, gas minted", "chainId": 487731, "txHash": "0xde58aee68dc5eff3fd2ee311dc45ccfc1327ecccfa82e1753e020a5e9b826754" },
-    { "what": "A 3-firm debt cycle is netted in one transaction (settleCycle)", "chainId": 487731, "txHash": "0x467a57311123879b0ee54df3527df3d2fd8e95f14b1b5646eab5750290efe227" },
-    { "what": "A firm requests early payment on an invoice (ICM message to the pool)", "chainId": 487731, "txHash": "0xd6aa1f266ceca2846b1a81f4bc9e68775eb748e101b66cdb088d6f827980bf67" },
-    { "what": "The pool approves and sends the 90% advance over ICTT", "chainId": 43113, "txHash": "0x002f652a450eb12cf965ca3d983d5be64f5f7ad98caa8b477388d6c704471a6d" },
-    { "what": "A debtor pays an invoice from its single balance", "chainId": 487731, "txHash": "0x4ee7ef1a49a5ad341e0f7c66eb5bcc20009790d0a8d638b756b850aafa52123c" },
-    { "what": "A financier deposits USDC into the pool", "chainId": 43113, "txHash": "0xdb5b78a399be29891b691dbf1fb3812814edd6d620fc21dd6310cf7da5727ea6" },
-    { "what": "A financier withdraws from the pool", "chainId": 43113, "txHash": "0xc2ab62c996b25b01a4fa86cc7011b80872f929bd6249ad9c12acb7a44cd0ec46" }
+    {
+      "what": "A firm is onboarded: KYB'd, allowlisted, gas minted",
+      "chainId": 487731,
+      "txHash": "0xde58aee68dc5eff3fd2ee311dc45ccfc1327ecccfa82e1753e020a5e9b826754"
+    },
+    {
+      "what": "A 3-firm debt cycle is netted in one transaction (settleCycle)",
+      "chainId": 487731,
+      "txHash": "0x467a57311123879b0ee54df3527df3d2fd8e95f14b1b5646eab5750290efe227"
+    },
+    {
+      "what": "A firm requests early payment on an invoice (ICM message to the pool)",
+      "chainId": 487731,
+      "txHash": "0xd6aa1f266ceca2846b1a81f4bc9e68775eb748e101b66cdb088d6f827980bf67"
+    },
+    {
+      "what": "The pool approves and sends the 90% advance over ICTT",
+      "chainId": 43113,
+      "txHash": "0x002f652a450eb12cf965ca3d983d5be64f5f7ad98caa8b477388d6c704471a6d"
+    },
+    {
+      "what": "A debtor pays an invoice from its single balance",
+      "chainId": 487731,
+      "txHash": "0x4ee7ef1a49a5ad341e0f7c66eb5bcc20009790d0a8d638b756b850aafa52123c"
+    },
+    {
+      "what": "A financier deposits USDC into the pool",
+      "chainId": 43113,
+      "txHash": "0xdb5b78a399be29891b691dbf1fb3812814edd6d620fc21dd6310cf7da5727ea6"
+    },
+    {
+      "what": "A financier withdraws from the pool",
+      "chainId": 43113,
+      "txHash": "0xc2ab62c996b25b01a4fa86cc7011b80872f929bd6249ad9c12acb7a44cd0ec46"
+    }
   ],
   "mocked": [
     "e-Invoice (GİB) acceptance feed: the operator's attester key records commercial invoices by hand.",

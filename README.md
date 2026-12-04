@@ -20,7 +20,7 @@
 | **Network** | Own Avalanche L1 "Ouroboros L1" (chain ID 487731) + Avalanche Fuji C-Chain (43113) |
 | **L1 bonus claimed** | Yes, see section 3.3 |
 | **Tech stack** | Solidity 0.8, Foundry, OpenZeppelin, Avalanche ICM (Teleporter) + ICTT, Subnet-EVM precompiles, Circle USDC + CCTP, TypeScript, React, Vite, viem |
-| **Team** | TODO: names, see [Team](#14-team) |
+| **Team** | Yasir Kılınç, Berat Karaca, see [Team](#14-team) |
 | **Status** | Working end to end on Fuji. Mocked parts: e-invoice (GİB) feed, KYB checks (section 13) |
 
 ## 2. Event partner technologies
@@ -93,8 +93,8 @@ L1 transactions can be checked with `eth_getTransactionReceipt` through the jury
 | | |
 |---|---|
 | **Name / chain ID** | Ouroboros L1 · EVM chain ID `487731` · Subnet `2ZGZwPA14mB9ap2rKFxDAK2tr4n3pYZuNPHcaq2NUV9NM7qo5c` · Blockchain `23Zx6p8sooLBKAiBgyh8jnUR4LuZviE1jzZGY11qVcaKesPaf9` (Fuji) |
-| **RPC URL** | TODO: `https://ouroboros.extypen.me/v/<jury-token>`. The node's own RPC is closed; this token-gated proxy (`rpc-gate/`) allows read methods plus receipts for the transactions in `hackathon.json`. |
-| **Explorer** | None. The L1 is private (`validatorOnly`); a public explorer would defeat the purpose. Verify through the RPC URL above. |
+| **RPC URL** | `https://ouroboros.extypen.me/v/lPkwRPe-7o4Y6Zn06BSd7brFt9CfMot-` (jury token). The node's own RPC is closed; this token-gated proxy (`rpc-gate/`) allows read methods plus receipts for the transactions in `hackathon.json`. |
+| **Explorer** | None. The L1 is private (`validatorOnly`); a public explorer would defeat the purpose. `hackathon.json` lists the jury RPC URL in the explorer field; verify through it. |
 | **Gas token, validators, allowlists** | Gas token `ORB`, minted to each firm at onboarding by `NativeMinter`. One validator (`NodeID-JhtqFNsjbQDD51tCeqVKcoDjgDDbDotHC`) on our AWS EC2 instance, plus the ICM relayer as an allowed node. `validatorOnly` with `allowedNodes`; `TxAllowList` and `ContractDeployerAllowList` limit transactions and deployments to the operator and KYB'd firms. |
 | **Why not C-Chain** | The invoice graph (which firm buys from which, how much, when it pays) is commercially sensitive. On C-Chain anyone could read it. The L1 keeps it readable only by our validator, lets only KYB'd firms transact, and pays gas in our own token. The financing pool stays on C-Chain where USDC and financiers are; only a salted commitment, an amount, a due date and a risk tier cross over ICM. |
 
@@ -334,7 +334,8 @@ cd ../web && npm ci && npm run dev:api & npm run dev
 
 | Name | Role in this project | GitHub | Contact (X / LinkedIn) |
 |---|---|---|---|
-| TODO | TODO | TODO | TODO |
+| Yasir Kılınç | Developer | [exTypen](https://github.com/exTypen) | [X](https://x.com/exTypenn) · [LinkedIn](https://www.linkedin.com/in/yasir-k%C4%B1l%C4%B1n%C3%A7-94316115b/) |
+| Berat Karaca | Product | TODO | [X](https://x.com/caesar0sum) · [LinkedIn](https://www.linkedin.com/in/mustafaberatkaraca/) |
 
 **After the hackathon:** TODO
 
