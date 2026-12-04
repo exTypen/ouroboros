@@ -1,0 +1,31 @@
+[profile.default]
+src = "src"
+out = "out"
+libs = ["lib"]
+test = "test"
+script = "script"
+solc = "0.8.25"
+evm_version = "shanghai"   # C-Chain ve Subnet-EVM ile uyumlu, ICTT ile aynı
+optimizer = true
+optimizer_runs = 200
+via_ir = false
+offline = true
+fs_permissions = [{ access = "read-write", path = "./deployments" }, { access = "read", path = "./test/fixtures" }]
+
+[fuzz]
+runs = 512
+
+[invariant]
+runs = 128
+depth = 64
+fail_on_revert = false
+
+[rpc_endpoints]
+fuji = "${FUJI_RPC_URL}"
+ouroboros_l1 = "${OUROBOROS_L1_RPC_URL}"
+local_c = "http://127.0.0.1:9650/ext/bc/C/rpc"
+
+
+# Snowtrace/Routescan doğrulaması (anahtar gerekmez; "verifyContract" yer tutucusu kabul edilir)
+[etherscan]
+fuji = { key = "verifyContract", url = "https://api.routescan.io/v2/network/testnet/evm/43113/etherscan", chain = 43113 }

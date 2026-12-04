@@ -29,3 +29,12 @@ artifacts/
 !.vscode/extensions.json
 !.vscode/mcp.json
 *.log
+
+# Ouroboros
+contracts/lib/
+broadcast/*/1337/
+broadcast/*/7777/
+contracts/deployments/local/
+web/data/demo-keys.json
+relayer-identity/
+relayer-db/

@@ -1,0 +1,8 @@
+@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/
+forge-std/=lib/forge-std/src/
+@teleporter/=lib/icm-contracts/contracts/teleporter/
+@ictt/=lib/icm-contracts/contracts/ictt/
+@openzeppelin/contracts@5.0.2/=lib/oz-upgradeable-5.0.2/lib/openzeppelin-contracts/contracts/
+@openzeppelin/contracts-upgradeable@5.0.2/=lib/oz-upgradeable-5.0.2/contracts/
+@utilities/=lib/icm-contracts/contracts/utilities/
+@subnet-evm/=lib/icm-contracts/contracts/subnet-evm/
