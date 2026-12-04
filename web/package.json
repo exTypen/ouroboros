@@ -1,0 +1,30 @@
+{
+  "name": "@ouroboros/web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Ouroboros arayüzü (Vite + React + viem) ve Vercel API fonksiyonları",
+  "scripts": {
+    "dev": "vite",
+    "dev:api": "tsx scripts/dev-api.ts",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "sync-engine": "for f in types validate planner calldata; do cp ../engine/src/$f.ts lib/engine/; done",
+    "seed": "tsx scripts/seed-demo.ts",
+    "deployments": "tsx scripts/make-deployments.ts"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21"
+  }
+}
