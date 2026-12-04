@@ -1,0 +1,72 @@
+{
+ "log-level": "info",
+ "p-chain-api": {
+  "base-url": "https://api.avax-test.network"
+ },
+ "info-api": {
+  "base-url": "https://api.avax-test.network"
+ },
+ "storage-location": "./relayer-db",
+ "process-missed-blocks": false,
+ "allow-private-ips": true,
+ "source-blockchains": [
+  {
+   "subnet-id": "11111111111111111111111111111111LpoYY",
+   "blockchain-id": "yH8D7ThNJkxmtkuv2jgBa4P1Rn3Qpr4pPr7QYNfcdoS6k6HWp",
+   "rpc-endpoint": {
+    "base-url": "https://api.avax-test.network/ext/bc/C/rpc"
+   },
+   "ws-endpoint": {
+    "base-url": "wss://api.avax-test.network/ext/bc/C/ws"
+   },
+   "message-contracts": {
+    "0x253b2784c75e510dD0fF1da844684a1aC0aa5fcf": {
+     "message-format": "teleporter",
+     "settings": {
+      "reward-address": "0x0eFD1ca4cF1DC1dB352c08b9d8D89bc668D5cD05"
+     }
+    }
+   }
+  },
+  {
+   "subnet-id": "<L1_SUBNET_ID>",
+   "blockchain-id": "<L1_BLOCKCHAIN_ID>",
+   "rpc-endpoint": {
+    "base-url": "http://127.0.0.1:9650/ext/bc/<L1_BLOCKCHAIN_ID>/rpc"
+   },
+   "ws-endpoint": {
+    "base-url": "ws://127.0.0.1:9650/ext/bc/<L1_BLOCKCHAIN_ID>/ws"
+   },
+   "message-contracts": {
+    "0x253b2784c75e510dD0fF1da844684a1aC0aa5fcf": {
+     "message-format": "teleporter",
+     "settings": {
+      "reward-address": "0x0eFD1ca4cF1DC1dB352c08b9d8D89bc668D5cD05"
+     }
+    }
+   }
+  }
+ ],
+ "destination-blockchains": [
+  {
+   "subnet-id": "11111111111111111111111111111111LpoYY",
+   "blockchain-id": "yH8D7ThNJkxmtkuv2jgBa4P1Rn3Qpr4pPr7QYNfcdoS6k6HWp",
+   "rpc-endpoint": {
+    "base-url": "https://api.avax-test.network/ext/bc/C/rpc"
+   },
+   "account-private-key": "<RELAYER_PRIVATE_KEY_FROM_ENV \u2014 commit etmeyin>"
+  },
+  {
+   "subnet-id": "<L1_SUBNET_ID>",
+   "blockchain-id": "<L1_BLOCKCHAIN_ID>",
+   "rpc-endpoint": {
+    "base-url": "http://127.0.0.1:9650/ext/bc/<L1_BLOCKCHAIN_ID>/rpc"
+   },
+   "account-private-key": "<RELAYER_PRIVATE_KEY_FROM_ENV \u2014 commit etmeyin>"
+  }
+ ],
+ "metrics-port": 9190,
+ "api-port": 8180,
+ "tls-cert-path": "./relayer-identity/relayer.crt",
+ "tls-key-path": "./relayer-identity/relayer.key"
+}
