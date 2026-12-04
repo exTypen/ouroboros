@@ -7,7 +7,7 @@ yerinde kalır; bölüm numaraları değişmez. Taslaklar: `hackathon.draft.json
 
 | Dizin | İçerik |
 |---|---|
-| `contracts/` | Foundry projesi. `src/l1` (Registry, Ledger, Gateway), `src/cchain` (Pool, MockTRY), `src/shared` (mesaj formatı, precompile arayüzleri), `script/Deploy.s.sol`, `test/` |
+| `contracts/` | Foundry projesi. `src/l1` (Registry, Ledger, Gateway), `src/cchain` (Pool; MockTRY yalnızca testlerde, Fuji'de stabil coin Circle test USDC `0x5425890298aed601595a70AB815c96711a31Bc65`, 6 ondalık), `src/shared` (mesaj formatı, precompile arayüzleri), `script/Deploy.s.sol`, `test/` |
 | `engine/` | Mahsup motoru (TypeScript): döngü bulur, kontrat kurallarını birebir uygular, `settleCycle` calldata üretir |
 | `rpc-gate/` | Jüri/operatör için token'lı, metot-kısıtlı JSON-RPC vekili (bağımlılıksız Node) |
 | `relayer/` | Relayer sabit kimliği (`make-identity.sh`) ve Fuji yapılandırma örneği |
@@ -60,7 +60,7 @@ Sonuç dosyaları (`smoke/result_*.txt`) gece yerel ağda alınan gerçek çıkt
 
 - TxAllowList açıkken Teleporter deployer `0x618FEdD9A45a8C456812ecAAE70C671c6249DfaC` ve relayer adresi genesis'te izinli olmalı.
 - `validatorOnly` relayer'ı keser; relayer NodeID'si `allowedNodes`'a eklenmeli (`relayer/make-identity.sh`).
-- L1 TL arzı yalnızca köprüden gelir: firmaların tek bakiyesi C-Chain'den ICTT `send` ile yüklenir.
+- L1 USDC.d arzı yalnızca köprüden gelir: firmaların tek bakiyesi C-Chain'den ICTT `send` ile yüklenir.
 - `check-submission.mjs` L1 deploy tx makbuzlarını da ister; jüri token allowlist'i manifestten üretilir.
 
 ## Arayüz (web/)
@@ -70,8 +70,10 @@ cd web && npm ci
 # 1) adresler: kontrat dağıtım çıktılarından (elle yazmayın)
 C_DEPLOYMENTS=../contracts/deployments/cchain-43113.json L1_DEPLOYMENTS=../contracts/deployments/l1-<id>.json \
   L1_WALLET_RPC=https://<alan>/v/<wallet-token> npm run deployments
-# 2) demo verisi: 10 firma, 24 fatura, LP havuzu (operatör anahtarıyla; firma anahtarları data/demo-keys.json — gitignore'da)
-SEED_OPERATOR_PK=$DEPLOYER_PK L1_RPC_URL=<operatör L1 RPC> npm run seed
+# 2) demo verisi: 10 firma, 24 fatura (0,18–7,40 USDC), LP havuzu (operatör anahtarıyla; firma anahtarları data/demo-keys.json — gitignore'da)
+#    USDC basılamaz: deployer'ın faucet.circle.com'dan aldığı bakiyeden SEED_BUDGET_USDC (vars. 40) harcanır,
+#    yarısı havuza LP, kalanı firmalara eşit köprülenir; bakiye bütçeden azsa betik başta durur.
+SEED_OPERATOR_PK=$DEPLOYER_PK L1_RPC_URL=<operatör L1 RPC> [SEED_BUDGET_USDC=40] npm run seed
 # 3) yerelde: API + arayüz
 L1_RPC_URL=https://<alan>/v/<operator-token> npm run dev:api & npm run dev
 # 4) Vercel: kök dizin = web/, ortam değişkenleri L1_RPC_URL (operatör token'lı rpc-gate URL'i) ve
