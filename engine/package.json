@@ -1,0 +1,22 @@
+{
+  "name": "@ouroboros/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Ouroboros mahsup motoru: borç grafiğinde döngü bulur, zincir kurallarını birebir uygular, settleCycle calldata üretir.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "demo": "tsx src/cli.ts --demo --out plan.json"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
