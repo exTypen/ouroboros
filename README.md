@@ -162,11 +162,11 @@ The operator role fits an industry association, a bank or a supply-chain anchor 
 | A netting cycle with before/after per invoice | Operator view: who owes whom (only the operator sees the whole graph) |
 
 **How to try it:**
-1. Open https://ouroboros.extypen.me and click "Uygulamayı aç". The UI is in Turkish.
+1. Open https://ouroboros.extypen.me and click "Open app".
 2. Connect a wallet. Any wallet can sign in, but only registered firm wallets see data. TODO: decide how judges get a demo firm wallet (e.g. we register their address on request).
-3. On **Genel bakış** (overview) you see the firm's balance, the top suggestion and the items that need attention.
-4. On **Mahsup** (netting), run a cycle: the invoices in it shrink in one transaction.
-5. On **Erken ödeme** (early payment), click "Avans al" on an offer: the advance arrives in a few seconds and the request shows its ICM/ICTT steps.
+3. On **Overview** you see the firm's balance, the top suggestion and the items that need attention.
+4. On **Netting**, click "Run netting" on a cycle: the invoices in it shrink in one transaction.
+5. On **Early payment**, click "Get advance" on an offer: the advance arrives in a few seconds and the request shows its ICM/ICTT steps.
 
 Never put real secrets or private keys here: demo firm keys are not in the repo.
 
@@ -318,20 +318,16 @@ cd ../web && npm ci && npm run dev:api & npm run dev
 | e-Invoice (GİB) acceptance feed | 🧪 Mocked | The operator's attester key records invoices by hand |
 | KYB | 🧪 Mocked | The operator approves an address; no document check |
 | Risk tiers and pricing | 🧪 Mocked | Tier set by hand; pool APRs (35–75% a year by tier) are demo values |
-| L1 validator management contract | ❌ Not done | ValidatorManager deployment failed (library linking); the validator set is fixed |
-| TRY | ❌ Not started | Everything is in USDC |
 
 **Known limitations:**
-- One validator. If the EC2 instance goes down, the L1 stops until it comes back. Health checks and EBS snapshots are in place.
+- One validator. If the EC2 instance goes down, the L1 stops until it comes back. Health checks and EBS snapshots are in place. The validator set cannot be changed: the ValidatorManager contract the L1 was converted with did not deploy, so adding validators would need a new conversion. Topping up the validator's balance still works.
 - A public explorer is deliberately absent.
-- The UI is in Turkish only.
 
 **Next steps:**
 - Connect to a GİB e-invoice integrator for the acceptance feed.
 - Add a keeper for maturities and scheduled netting.
 - Risk scoring from on-network payment history.
 - A senior/junior pool, with a licensed financier as first-loss.
-- A TRY stablecoin or bank partner.
 - More validators run by consortium members.
 
 ## 14. Team

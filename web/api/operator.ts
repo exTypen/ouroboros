@@ -1,4 +1,4 @@
-// GET /api/operator — operatör konsolu: firmalar, bayraklar, açık uyuşmazlıklar. Yalnızca ATTESTER/ADMIN.
+// GET /api/operator — operator console: companies, flags, open disputes. ATTESTER/ADMIN only.
 import { route } from "../lib/http.js";
 import { allObligations, authenticate, firmPolicies, HttpError, isOperator, labels, l1, cfg } from "../lib/server.js";
 import registryAbi from "../src/abi/OuroborosRegistry.json" with { type: "json" };
@@ -6,7 +6,7 @@ import type { Address } from "viem";
 
 export default route(async (req) => {
   const me = await authenticate(req.headers);
-  if (!(await isOperator(me))) throw new HttpError(403, "operatör değil");
+  if (!(await isOperator(me))) throw new HttpError(403, "not an operator");
   const obls = await allObligations();
   const L = labels();
   const addrs = [...new Set([...Object.keys(L), ...obls.flatMap((o) => [o.debtor, o.creditor])].map((a) => a.toLowerCase()))] as Address[];

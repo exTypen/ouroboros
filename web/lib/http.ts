@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { HttpError } from "./server.js";
 
-/** API uç noktaları için ortak JSON sarmalayıcı (server/index.ts kullanır). */
+/** Shared JSON wrapper for API endpoints (used by server/index.ts). */
 export const route =
   (fn: (req: IncomingMessage) => Promise<unknown>) => async (req: IncomingMessage, res: ServerResponse) => {
     res.setHeader("content-type", "application/json");

@@ -14,14 +14,14 @@ import Financing from "./screens/Financing";
 import Lp from "./screens/Lp";
 import Operator from "./screens/Operator";
 
-const PAGES = { genel: "Genel bakış", faturalar: "Faturalar", mahsup: "Mahsup", "erken-odeme": "Erken ödeme", finansor: "Finansör havuzu", operator: "Ağ yönetimi" } as const;
+const PAGES = { overview: "Overview", invoices: "Invoices", netting: "Netting", "early-payment": "Early payment", pool: "Financier pool", network: "Network admin" } as const;
 export type Page = keyof typeof PAGES;
 const ICON: Record<Page, LucideIcon> = {
-  genel: LayoutGrid, faturalar: FileText, mahsup: RefreshCw, "erken-odeme": Zap, finansor: Landmark, operator: Network,
+  overview: LayoutGrid, invoices: FileText, netting: RefreshCw, "early-payment": Zap, pool: Landmark, network: Network,
 };
 const fromHash = (): Page => {
   const h = location.hash.replace(/^#\/?/, "") as Page;
-  return h in PAGES ? h : "genel";
+  return h in PAGES ? h : "overview";
 };
 
 export default function App() {
@@ -59,26 +59,26 @@ export default function App() {
 
   useEffect(() => {
     void refresh();
-    const t = setInterval(refresh, 8000); // ICM/ICTT durumları birkaç saniyede değişir
+    const t = setInterval(refresh, 8000); // ICM/ICTT states change within seconds
     const u = setInterval(() => tick((x) => x + 1), 1000);
     return () => (clearInterval(t), clearInterval(u));
   }, [refresh]);
 
-  // Firma kaydı olmayan operatör: firma menüsü anlamsız, doğrudan konsola.
+  // Operator without a company record: the company menu is meaningless, go straight to the console.
   const opOnly = !!snap && snap.isOperator && !snap.firm.active;
   useEffect(() => {
-    if (opOnly && ["genel", "faturalar", "mahsup", "erken-odeme"].includes(page)) go("operator");
+    if (opOnly && ["overview", "invoices", "netting", "early-payment"].includes(page)) go("network");
   }, [opOnly, page, go]);
 
-  // Oturum yokken: kök adres tanıtım sayfası, #/giris giriş ekranı. Girişten sonra genel bakışa.
+  // No session: root shows the landing page, #/login the sign-in screen. After sign-in, go to overview.
   if (!session) {
-    if (location.hash !== "#/giris") return <Marketing />;
-    return <Login onLogin={async () => { setSession(await login(await connect())); go("genel"); }} />;
+    if (location.hash !== "#/login") return <Marketing />;
+    return <Login onLogin={async () => { setSession(await login(await connect())); go("overview"); }} />;
   }
 
   const d = snap ? derive(snap, plan) : null;
   const ago = at ? Math.round((Date.now() - at) / 1000) : null;
-  const name = snap?.label ?? (snap?.isOperator ? "Ağ operatörü" : snap?.firm.active ? "Kayıtlı firma" : "Kayıtsız adres");
+  const name = snap?.label ?? (snap?.isOperator ? "Network operator" : snap?.firm.active ? "Registered company" : "Unregistered address");
   const item = (p: Page, n?: number | null, warn?: boolean) => {
     const I = ICON[p];
     return (
@@ -97,21 +97,21 @@ export default function App() {
         <div className="side-nav">
           {!opOnly && (
             <nav className="nav-group">
-              <div className="nav-label">Firma</div>
-              {item("genel")}
-              {item("faturalar", d?.invoiceActions, true)}
-              {item("mahsup", d?.cycles)}
-              {item("erken-odeme", d?.financeable.length)}
+              <div className="nav-label">Company</div>
+              {item("overview")}
+              {item("invoices", d?.invoiceActions, true)}
+              {item("netting", d?.cycles)}
+              {item("early-payment", d?.financeable.length)}
             </nav>
           )}
           <nav className="nav-group">
-            <div className="nav-label">Piyasa</div>
-            {item("finansor")}
+            <div className="nav-label">Market</div>
+            {item("pool")}
           </nav>
           {snap?.isOperator && (
             <nav className="nav-group">
-              <div className="nav-label">Yönetim</div>
-              {item("operator")}
+              <div className="nav-label">Admin</div>
+              {item("network")}
             </nav>
           )}
         </div>
@@ -122,7 +122,7 @@ export default function App() {
               <div className="who-name">{name}</div>
               <div className="who-addr">
                 {short(session.address)}
-                <button title="Adresi kopyala" aria-label="Adresi kopyala" onClick={() => navigator.clipboard.writeText(session.address)}><Copy size={12} /></button>
+                <button title="Copy address" aria-label="Copy address" onClick={() => navigator.clipboard.writeText(session.address)}><Copy size={12} /></button>
               </div>
             </div>
           </div>
@@ -134,31 +134,31 @@ export default function App() {
           <div className="firm-switch">
             <span className="avatar sq">{name.slice(0, 1)}</span>
             <div>
-              <div className="t">{name}{snap?.isOperator && snap.firm.active ? <span className="muted"> · operatör</span> : null}</div>
-              <div className="s">{snap?.firm.active ? `KYB onaylı · risk sınıfı ${snap.firm.riskTier || "—"}` : short(session.address)}</div>
+              <div className="t">{name}{snap?.isOperator && snap.firm.active ? <span className="muted"> · operator</span> : null}</div>
+              <div className="s">{snap?.firm.active ? `KYB approved · risk tier ${snap.firm.riskTier || "—"}` : short(session.address)}</div>
             </div>
           </div>
-          <span className="net" title="Ouroboros L1 ve Avalanche Fuji C-Chain">
+          <span className="net" title="Ouroboros L1 and Avalanche Fuji C-Chain">
             <i className={ago !== null && ago < 30 ? "dot" : "dot stale"} />
-            L1 {D.l1.chainId} · Fuji · {ago === null ? "bağlanıyor" : `${ago} sn önce`}
+            L1 {D.l1.chainId} · Fuji · {ago === null ? "connecting" : `${ago}s ago`}
           </span>
         </div>
         {err && <div className="page" style={{ paddingBottom: 0 }}><div className="banner">{err}</div></div>}
         {!snap || !d ? (
-          <div className="loading">Ouroboros L1'den veriler okunuyor…</div>
+          <div className="loading">Reading data from Ouroboros L1…</div>
         ) : (
           <>
-            {page === "genel" && <Panel s={snap} d={d} plan={plan} refresh={refresh} go={go} />}
-            {page === "faturalar" && <Invoices s={snap} d={d} refresh={refresh} go={go} />}
-            {page === "mahsup" && <Cycles s={snap} d={d} plan={plan} refresh={refresh} />}
-            {page === "erken-odeme" && <Financing s={snap} d={d} refresh={refresh} />}
-            {page === "finansor" && <Lp me={session.address} />}
-            {page === "operator" && (snap.isOperator ? <Operator session={session} /> : <div className="loading">Bu bölüm yalnızca ağ operatörleri içindir.</div>)}
+            {page === "overview" && <Panel s={snap} d={d} plan={plan} refresh={refresh} go={go} />}
+            {page === "invoices" && <Invoices s={snap} d={d} refresh={refresh} go={go} />}
+            {page === "netting" && <Cycles s={snap} d={d} plan={plan} refresh={refresh} />}
+            {page === "early-payment" && <Financing s={snap} d={d} refresh={refresh} />}
+            {page === "pool" && <Lp me={session.address} />}
+            {page === "network" && (snap.isOperator ? <Operator session={session} /> : <div className="loading">This section is for network operators only.</div>)}
           </>
         )}
         <footer className="footer">
-          Demo: <Mock>Fuji test {D.c.stableSymbol}</Mock> <Mock>e-Fatura: GİB simüle</Mock> <Mock>KYB: operatör onayı</Mock>
-          <span>· kontratlar, ICM, ICTT ve L1 precompile'ları gerçek</span>
+          Demo: <Mock>Fuji test {D.c.stableSymbol}</Mock> <Mock>e-invoice: GİB simulated</Mock> <Mock>KYB: operator approval</Mock>
+          <span>· contracts, ICM, ICTT and L1 precompiles are real</span>
         </footer>
       </div>
       <TxToasts />

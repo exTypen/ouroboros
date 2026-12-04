@@ -3,7 +3,7 @@ import { FRESH } from "./fmt";
 
 const sum = (xs: Obligation[]) => xs.reduce((a, o) => a + BigInt(o.remaining), 0n);
 
-/** Ekranların ortak türetilmiş verisi: pozisyon, yapılacaklar, fırsatlar. */
+/** Derived data shared by screens: position, to-dos, opportunities. */
 export function derive(s: Snapshot, plan: Plan | null) {
   const me = s.me.toLowerCase();
   const isDebt = (o: Obligation) => o.debtor.toLowerCase() === me;
@@ -23,7 +23,7 @@ export function derive(s: Snapshot, plan: Plan | null) {
     nettable: myCycles.reduce((a, c) => a + BigInt(c.amount), 0n),
     cycles: myCycles.length,
     potential: plan?.potential ?? null,
-    /** Faturalar ekranında kullanıcıdan aksiyon bekleyen kayıt sayısı. */
+    /** Number of records awaiting user action on the Invoices screen. */
     invoiceActions: toAccept.length + stale.length,
   };
 }

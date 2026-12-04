@@ -73,6 +73,6 @@ L1_RPC_URL=https://<host>/v/<operator-token> npm run dev:api & npm run dev
 # 4) production: ops/deploy-web.sh (see ops/README.md)
 ```
 
-Privacy model: the browser cannot read the L1. A firm signs a session and gets only its own invoices and the cycles it is in from `/api/me` and `/api/plan`; firms it has no direct relation with appear as "Firma 1", "Firma 2". The operator (`ATTESTER` / `ADMIN`) sees the whole graph through `/api/operator`. Firm names are not on chain; they come from `FIRM_LABELS_JSON`.
+Privacy model: the browser cannot read the L1. A firm signs a session and gets only its own invoices and the cycles it is in from `/api/me` and `/api/plan`; firms it has no direct relation with appear as "Company 1", "Company 2". The operator (`ATTESTER` / `ADMIN`) sees the whole graph through `/api/operator`. Firm names are not on chain; they come from `FIRM_LABELS_JSON`.
 
 `web/lib/engine/` is a copy of the engine (`npm run sync-engine`).

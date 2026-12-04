@@ -1,5 +1,5 @@
-// Giriş ekranı (weftrun AuthShell kalıbı): solda giriş, sağda ürünün yaptığı işi dönen sahnelerle anlatan
-// mürekkep panel. Sahnelerdeki sayılar örnektir; mekanizma gerçek (Fuji'de çalışan akışların aynısı).
+// Sign-in screen (weftrun AuthShell pattern): sign-in on the left, an ink panel on the right that explains
+// what the product does with rotating scenes. Scene numbers are examples; the mechanism is real (same flows running on Fuji).
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, Lock } from "lucide-react";
 import { D } from "./chain";
@@ -9,10 +9,10 @@ const SCENE_MS = 5200;
 
 type Scene = { label: string; title: string; detail: string; body: () => ReactNode };
 const SCENES: Scene[] = [
-  { label: "Mahsup · döngü · 5 firma", title: "240 USDC borç nakitsiz kapandı", detail: "her firmanın borcu ve alacağı aynı tutarda azaldı, para hareket etmedi", body: () => <Ring /> },
-  { label: "Ağ geneli · 10 firma · 24 fatura", title: "Açık borcun %18,8'i nakitsiz kapanır", detail: "21.880 USDC brüt borç 17.760 USDC'ye iner, net pozisyonlar değişmez", body: () => <Columns /> },
-  { label: "Erken ödeme · ICM + ICTT · Fuji", title: "4.320 USDC avans, 5 saniyede", detail: "faturanın %90'ı; havuz yalnızca bir taahhüt hash'i gördü", body: () => <Flow /> },
-  { label: "Gizlilik · validatorOnly L1", title: "Fatura verisi yalnızca validatörlerde", detail: "C-Chain'e giden: taahhüt, tutar, vade ve risk sınıfı", body: () => <Privacy /> },
+  { label: "Netting · cycle · 5 companies", title: "240 USDC of debt settled without cash", detail: "each company's payable and receivable fell by the same amount, no money moved", body: () => <Ring /> },
+  { label: "Network-wide · 10 companies · 24 invoices", title: "18.8% of open debt settles without cash", detail: "21,880 USDC gross debt drops to 17,760 USDC, net positions unchanged", body: () => <Columns /> },
+  { label: "Early payment · ICM + ICTT · Fuji", title: "4,320 USDC advance in 5 seconds", detail: "90% of the invoice; the pool only saw a commitment hash", body: () => <Flow /> },
+  { label: "Privacy · validatorOnly L1", title: "Invoice data stays with validators", detail: "sent to C-Chain: commitment, amount, due date and risk tier", body: () => <Privacy /> },
 ];
 
 export default function Login({ onLogin }: { onLogin: () => Promise<void> }) {
@@ -22,10 +22,10 @@ export default function Login({ onLogin }: { onLogin: () => Promise<void> }) {
     <div className="auth">
       <div className="auth-frame">
         <div className="auth-left">
-          <div className="spread"><a href="#/" className="brand plain"><Mark />ouroboros</a><a href="#/" className="link-quiet">← Ana sayfa</a></div>
+          <div className="spread"><a href="#/" className="brand plain"><Mark />ouroboros</a><a href="#/" className="link-quiet">← Home</a></div>
           <div className="auth-main">
-            <h1>Fatura borçlarınız, tek bakiyede.</h1>
-            <p>Firmalar arası cari borçlar nakit harcamadan mahsup edilir, kalanı vadede otomatik ödenir, bekleyemeyen alacak erken nakde döner.</p>
+            <h1>Your invoice debts, in a single balance.</h1>
+            <p>Debts between companies are netted without spending cash, the rest is paid automatically at maturity, and receivables that can't wait turn into cash early.</p>
             <button
               className="primary big"
               disabled={busy}
@@ -41,21 +41,21 @@ export default function Login({ onLogin }: { onLogin: () => Promise<void> }) {
                 }
               }}
             >
-              {busy ? "Cüzdanda imza bekleniyor…" : "Cüzdanla giriş yap"}
+              {busy ? "Waiting for wallet signature…" : "Sign in with wallet"}
             </button>
             {err && <div className="err">{err}</div>}
-            <div className="hint">Bir oturum mesajı imzalarsınız; işlem gönderilmez, ücret yoktur. Hesabınız yoksa adresinizi operatöre iletin, KYB onayıyla açılır.</div>
+            <div className="hint">You sign a session message; no transaction is sent and there is no fee. No account yet? Send your address to the operator; it opens after KYB approval.</div>
           </div>
           <div className="auth-foot">
             <span>Avalanche Fuji · Ouroboros L1 <span className="mono">#{D.l1.chainId}</span></span>
-            <span className="row" style={{ gap: 6 }}><Mock>test ağı</Mock><Mock>Fuji {D.c.stableSymbol}</Mock></span>
+            <span className="row" style={{ gap: 6 }}><Mock>testnet</Mock><Mock>Fuji {D.c.stableSymbol}</Mock></span>
           </div>
         </div>
 
         <div className="auth-show insight">
           <div>
-            <h2>Kapalı borç zincirleri kendi kendini kapatır.</h2>
-            <p>Faturalar izinli bir Avalanche L1'inde, finansman açık C-Chain'de. Aradaki her mesaj ICM, her dolar ICTT ile taşınır.</p>
+            <h2>Closed debt chains settle themselves.</h2>
+            <p>Invoices live on a permissioned Avalanche L1, financing on the public C-Chain. Every message between them travels over ICM, every dollar over ICTT.</p>
           </div>
           <Scenes />
         </div>
@@ -66,7 +66,7 @@ export default function Login({ onLogin }: { onLogin: () => Promise<void> }) {
 
 function Scenes() {
   const [i, setI] = useState(0);
-  // Her sahne değişiminde (otomatik ya da tıklamayla) sayaç baştan başlar.
+  // On every scene change (automatic or by click) the timer restarts.
   useEffect(() => {
     const t = setTimeout(() => setI((n) => (n + 1) % SCENES.length), SCENE_MS);
     return () => clearTimeout(t);
@@ -82,7 +82,7 @@ function Scenes() {
       </div>
       <div className="scene-progress">
         {SCENES.map((_, n) => (
-          <button key={n} aria-label={`Sahne ${n + 1}`} onClick={() => setI(n)}>
+          <button key={n} aria-label={`Scene ${n + 1}`} onClick={() => setI(n)}>
             {n === i ? <span key={i} style={{ animationDuration: `${SCENE_MS}ms` }} /> : n < i ? <span className="done" /> : null}
           </button>
         ))}
@@ -91,7 +91,7 @@ function Scenes() {
   );
 }
 
-/** Sahne değişiminde CSS geçişleri boş halden başlasın diye, mount'tan hemen sonra true olur. */
+/** Becomes true right after mount so CSS transitions start from the empty state on every scene change. */
 function useEntered(ms = 40) {
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -101,7 +101,7 @@ function useEntered(ms = 40) {
   return on;
 }
 
-// --- 1) Borç zinciri: oklar sırayla çizilir, döngü kapanınca yeşile döner
+// --- 1) Debt chain: arrows draw in sequence, turn green when the cycle closes
 const RING = ["Kardelen", "Hızlı", "Usta", "Ege", "Mavi"];
 export function Ring() {
   const W = 520, H = 270, cx = W / 2, cy = H / 2 + 2, R = 108, r = 27;
@@ -121,7 +121,7 @@ export function Ring() {
         return (
           <g key={k}>
             <path d={`M${x1 + dx * u} ${y1 + dy * u}L${ex} ${ey}`} pathLength={1} className="sc-edge" style={{ animationDelay: `${k * 260}ms, ${settle}ms` }} />
-            {/* ok ucu: çizgi ucuna vardığında belirir */}
+            {/* arrowhead: appears when the line reaches its end */}
             <path d={`M${ex - dx / L} ${ey - dy / L}L${ex} ${ey}`} className="sc-head" markerEnd="url(#sc-arrow)" style={{ animationDelay: `${k * 260 + 480}ms` }} />
           </g>
         );
@@ -137,12 +137,12 @@ export function Ring() {
         );
       })}
       <text x={cx} y={cy - 4} textAnchor="middle" className="sc-center" style={{ animationDelay: `${settle}ms` }}>240 USDC</text>
-      <text x={cx} y={cy + 16} textAnchor="middle" className="sc-center-sub" style={{ animationDelay: `${settle + 150}ms` }}>nakitsiz kapandı</text>
+      <text x={cx} y={cy + 16} textAnchor="middle" className="sc-center-sub" style={{ animationDelay: `${settle + 150}ms` }}>settled without cash</text>
     </svg>
   );
 }
 
-// --- 2) Nokta sütunları: firma başına açık borç; mahsupla kapanan noktalar yeşillenip söner
+// --- 2) Dot columns: open debt per company; dots settled by netting turn green and fade
 const DEBT = [11, 8, 13, 6, 9, 5, 10, 4, 7, 8];
 const NET = [3, 2, 3, 1, 2, 1, 2, 1, 1, 2];
 const FIRMS = ["Kar", "Hız", "Ege", "Doğ", "Mav", "Kim", "Yıl", "Ust", "Ana", "Çın"];
@@ -164,20 +164,20 @@ export function Columns() {
       )}
       {FIRMS.map((f, b) => <text key={f} x={b * slot + 16} y={h + 22} textAnchor="middle" className="sc-axis">{f}</text>)}
       <g className="sc-legend" transform={`translate(${DEBT.length * slot - 250} -2)`}>
-        <circle cx={4} cy={0} r={3.2} fill="rgb(255 255 255 / .5)" /><text x={13} y={4}>açık kalan borç</text>
-        <circle cx={128} cy={0} r={3.2} fill="#4ade80" /><text x={137} y={4}>nakitsiz kapanan</text>
+        <circle cx={4} cy={0} r={3.2} fill="rgb(255 255 255 / .5)" /><text x={13} y={4}>debt left open</text>
+        <circle cx={128} cy={0} r={3.2} fill="#4ade80" /><text x={137} y={4}>settled without cash</text>
       </g>
     </svg>
   );
 }
 
-// --- 3) Erken ödeme akışı: zincirler arası adımlar, zaman damgalarıyla
+// --- 3) Early payment flow: cross-chain steps with timestamps
 const FLOW: { t: string; sub: string; ms: string; chain: string }[] = [
-  { chain: "L1", t: "Kimtek faturayı finansmana sunar", sub: "requestFinancing · fatura havuza devredilir", ms: "0,0 sn" },
-  { chain: "ICM", t: "Talep C-Chain'e iletilir", sub: "taahhüt 0x80a1…5b1c · tutar · vade · sınıf 3", ms: "1,2 sn" },
-  { chain: "C", t: "Havuz kurallarla karar verir", sub: "vade ≤ 120 gün · likidite · kullanım %11,5", ms: "1,6 sn" },
-  { chain: "ICTT", t: "Avans köprüden L1'e geçer", sub: "4.320 USDC · %90 · iskonto 290 USDC", ms: "4,1 sn" },
-  { chain: "L1", t: "Kimtek'in bakiyesine düşer", sub: "+4.320 USDC.d · tek bakiye", ms: "4,9 sn" },
+  { chain: "L1", t: "Kimtek submits the invoice for financing", sub: "requestFinancing · invoice assigned to the pool", ms: "0.0 s" },
+  { chain: "ICM", t: "Request is relayed to C-Chain", sub: "commitment 0x80a1…5b1c · amount · due date · tier 3", ms: "1.2 s" },
+  { chain: "C", t: "Pool decides by its rules", sub: "maturity ≤ 120 days · liquidity · utilization 11.5%", ms: "1.6 s" },
+  { chain: "ICTT", t: "Advance bridges to the L1", sub: "4,320 USDC · 90% · discount fee 290 USDC", ms: "4.1 s" },
+  { chain: "L1", t: "Lands in Kimtek's balance", sub: "+4,320 USDC.d · single balance", ms: "4.9 s" },
 ];
 export function Flow() {
   return (
@@ -194,25 +194,25 @@ export function Flow() {
   );
 }
 
-// --- 4) Gizlilik: aynı fatura, iki zincirde
+// --- 4) Privacy: the same invoice on two chains
 const FIELDS: [string, string, string | null][] = [
-  ["Satıcı", "Kimtek Kimya", null],
-  ["Alıcı", "Mavi Boya Apre", null],
+  ["Seller", "Kimtek Kimya", null],
+  ["Buyer", "Mavi Boya Apre", null],
   ["ETTN", "3f2a9c…e81d", null],
-  ["Tutar", "4.800 USDC", "4.800 USDC"],
-  ["Vade", "13 Oca 2027", "13 Oca 2027"],
-  ["Risk sınıfı", "3", "3"],
-  ["Taahhüt", "—", "0x80a1eb…5b1c"],
+  ["Amount", "4,800 USDC", "4,800 USDC"],
+  ["Due date", "Jan 13, 2027", "Jan 13, 2027"],
+  ["Risk tier", "3", "3"],
+  ["Commitment", "—", "0x80a1eb…5b1c"],
 ];
 export function Privacy() {
   return (
     <div className="sc-priv">
-      <div className="sc-priv-h"><span /><span>Ouroboros L1 · validatörler</span><span>C-Chain · herkes</span></div>
+      <div className="sc-priv-h"><span /><span>Ouroboros L1 · validators</span><span>C-Chain · everyone</span></div>
       {FIELDS.map(([k, l1, c], n) => (
         <div key={k} className="sc-priv-row rise" style={{ animationDelay: `${n * 170}ms` }}>
           <span className="sc-k">{k}</span>
           <span>{l1}</span>
-          {c ? <span className="sc-pub">{c}</span> : <span className="sc-hidden"><Lock size={11} />gizli</span>}
+          {c ? <span className="sc-pub">{c}</span> : <span className="sc-hidden"><Lock size={11} />hidden</span>}
         </div>
       ))}
     </div>

@@ -30,7 +30,7 @@ export const Card = ({ title, sub, aside, children, foot, tone, flush }: { title
   </section>
 );
 
-/** Tutar: rakam büyük, para birimi küçük ve soluk. */
+/** Amount: large figure, small muted currency. */
 export const Amount = ({ v, digits = 2, sign, cur = D.c.stableSymbol }: { v: string | bigint; digits?: number; sign?: "+" | "−"; cur?: string }) => (
   <span className="num">{sign}{num(v, digits)}<span className="amt-cur">{cur}</span></span>
 );
@@ -55,7 +55,7 @@ export const Meter = ({ value, max, cap, tone }: { value: bigint | number; max: 
 
 export const Badge = ({ children, tone }: { children: ReactNode; tone?: string }) => <span className={`badge ${tone ?? ""}`}>{children}</span>;
 
-export const Mock = ({ children }: { children: ReactNode }) => <span className="mock" title="Hackathon demosunda simüle edilen parça (README 13)">{children}</span>;
+export const Mock = ({ children }: { children: ReactNode }) => <span className="mock" title="Simulated in the hackathon demo (README 13)">{children}</span>;
 
 export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => (
   <div className="empty">
@@ -64,15 +64,15 @@ export const Empty = ({ title, children }: { title: string; children?: ReactNode
   </div>
 );
 
-/** Satır sonundaki ikincil işlemler: yerel <details> menüsü (bağımlılık yok). */
+/** Secondary row actions: native <details> menu (no dependency). */
 export const Menu = ({ children }: { children: ReactNode }) => (
   <details className="menu">
-    <summary aria-label="Diğer işlemler"><MoreHorizontal size={16} /></summary>
+    <summary aria-label="More actions"><MoreHorizontal size={16} /></summary>
     <div className="menu-body">{children}</div>
   </details>
 );
 
-/** Zincir işlemi düğmesi: bekleme durumu, hata ve explorer bağlantısı. */
+/** Chain transaction button: pending state, error and explorer link. */
 export function TxButton({ label, run, onDone, kind, size, disabled, title }: { label: string; run: () => Promise<TxResult | TxResult[]>; onDone?: () => void; kind?: "primary" | "ghost" | "danger" | "pill" | "ghost-dark"; size?: "sm"; disabled?: boolean; title?: string }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -88,7 +88,7 @@ export function TxButton({ label, run, onDone, kind, size, disabled, title }: { 
           try {
             const r = await run();
             const list = Array.isArray(r) ? r : [r];
-            // Ekran yenilenince düğme kaybolabilir (ör. mahsup edilen döngü); onay uygulama düzeyinde kalır.
+            // The button may vanish on refresh (e.g. a netted cycle); the confirmation lives at app level.
             window.dispatchEvent(new CustomEvent("ouroboros-tx", { detail: { label, txs: list } }));
             onDone?.();
           } catch (e) {
@@ -100,14 +100,14 @@ export function TxButton({ label, run, onDone, kind, size, disabled, title }: { 
           }
         }}
       >
-        {busy ? "Cüzdanda onay bekleniyor…" : label}
+        {busy ? "Waiting for signature…" : label}
       </button>
       {err && <span className="err">{err}</span>}
     </span>
   );
 }
 
-/** Son zincir işlemleri: ekran değişse de görünür kalır. */
+/** Recent chain transactions: stay visible across screen changes. */
 export function TxToasts() {
   const [items, setItems] = useState<{ label: string; txs: TxResult[]; at: number; error?: string }[]>([]);
   useEffect(() => {
@@ -120,12 +120,12 @@ export function TxToasts() {
     <div className="toasts" role="status">
       {items.map((it) => (
         <div key={it.at} className={it.error ? "toast bad" : "toast"}>
-          <b>{it.error ? "İşlem başarısız" : "İşlem onaylandı"} · {it.label}</b>
+          <b>{it.error ? "Failed" : "Confirmed"} · {it.label}</b>
           {it.error && <span className="err">{it.error.slice(0, 160)}</span>}
           {it.txs.map((r) =>
-            r.url ? <a key={r.hash} href={r.url} target="_blank" rel="noreferrer">{r.chain === "l1" ? "Ouroboros L1" : "C-Chain"} işlem kaydı ↗</a> : <span key={r.hash} className="mono">{r.chain === "l1" ? "Ouroboros L1" : "C-Chain"} · {r.hash.slice(0, 14)}…</span>,
+            r.url ? <a key={r.hash} href={r.url} target="_blank" rel="noreferrer">{r.chain === "l1" ? "Ouroboros L1" : "C-Chain"} transaction ↗</a> : <span key={r.hash} className="mono">{r.chain === "l1" ? "Ouroboros L1" : "C-Chain"} · {r.hash.slice(0, 14)}…</span>,
           )}
-          <button aria-label="Kapat" onClick={() => setItems((x) => x.filter((y) => y !== it))}>×</button>
+          <button aria-label="Close" onClick={() => setItems((x) => x.filter((y) => y !== it))}>×</button>
         </div>
       ))}
     </div>

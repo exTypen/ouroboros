@@ -1,4 +1,4 @@
-// GET /api/me — imzalı firmanın tek bakiye paneli, faturaları ve finansman durumları (yalnızca kendisi).
+// GET /api/me — the signed-in company's single-balance panel, invoices and financing states (own data only).
 import { route } from "../lib/http.js";
 import { authenticate, firmSnapshot } from "../lib/server.js";
 

@@ -2,7 +2,7 @@ import type { Address, Hex } from "viem";
 import { signSession } from "./chain";
 
 export type Session = { address: Address; ts: number; sig: Hex };
-export const sessionMessage = (addr: string, ts: number) => `Ouroboros oturumu\nAdres: ${addr.toLowerCase()}\nZaman: ${ts}`;
+export const sessionMessage = (addr: string, ts: number) => `Ouroboros session\nAddress: ${addr.toLowerCase()}\nTime: ${ts}`;
 
 export async function login(address: Address): Promise<Session> {
   const ts = Math.floor(Date.now() / 1000);

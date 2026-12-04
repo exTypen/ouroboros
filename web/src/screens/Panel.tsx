@@ -1,5 +1,5 @@
-// Genel bakış (weftrun Overview kalıbı). Sol: o an en değerli tek bilgi ve aksiyon ("Önemli"). Sağ: dikkat
-// gerektirenler. Altta likidite metrikleri, sonra nakit akışı; ayarlar en altta.
+// Overview (weftrun Overview pattern). Left: the single most valuable insight and action right now ("Priority").
+// Right: items needing attention. Below: liquidity metrics, then cash flow; settings at the bottom.
 import { useState, type ReactNode } from "react";
 import { erc20Abi, maxUint256 } from "viem";
 import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, FileText, RefreshCw, Scale, Sparkles, Wallet, Zap } from "lucide-react";
@@ -7,7 +7,7 @@ import type { Page } from "../App";
 import type { Plan, Snapshot } from "../api";
 import { D, write } from "../chain";
 import type { Derived } from "../derive";
-import { day, FLAG, parseUsdc, rel, usdc } from "../fmt";
+import { day, FLAG, parseUsdc, rel, usdc, plural } from "../fmt";
 import { Amount, Badge, Card, Empty, Meter, Metric, Mock, PageHead, TxButton } from "../ui";
 import remoteAbi from "../abi/ERC20TokenRemote.json";
 import registryAbi from "../abi/OuroborosRegistry.json";
@@ -25,12 +25,12 @@ export default function Panel({ s, d, refresh, go }: { s: Snapshot; d: Derived; 
   if (!s.firm.active)
     return (
       <div className="page">
-        <PageHead title="Hesabınız henüz açılmadı" sub="Bu adres Ouroboros'ta kayıtlı bir firmaya ait değil." />
-        <Card title="Hesap açma adımları">
+        <PageHead title="Your account isn't open yet" sub="This address doesn't belong to a company registered on Ouroboros." />
+        <Card title="Account opening steps">
           <div className="tasks">
-            <Task n="1" title="Adresinizi operatöre iletin" sub={<code>{s.me}</code>} action={<button className="ghost sm" onClick={() => navigator.clipboard.writeText(s.me)}>Kopyala</button>} />
-            <Task n="2" title="KYB onayı" sub="Operatör firmanızı doğrular; hesabınız açılır ve 1 ORB işlem kredisi yüklenir." />
-            <Task n="3" title="Bakiye yükleyin ve mahsuba katılın" sub="Hesap açılınca bu ekranda gösterilir." />
+            <Task n="1" title="Send your address to the operator" sub={<code>{s.me}</code>} action={<button className="ghost sm" onClick={() => navigator.clipboard.writeText(s.me)}>Copy</button>} />
+            <Task n="2" title="KYB approval" sub="The operator verifies your company; your account opens with 1 ORB of transaction credit." />
+            <Task n="3" title="Top up and join netting" sub="Shown on this screen once your account is open." />
           </div>
         </Card>
       </div>
@@ -40,31 +40,31 @@ export default function Panel({ s, d, refresh, go }: { s: Snapshot; d: Derived; 
   const short = d.due30Sum > balance ? d.due30Sum - balance : 0n;
   const net = d.recvSum - d.paySum;
 
-  // --- "Önemli": öncelik sırasıyla tek mesaj
+  // --- "Priority": a single message, by priority
   let insight: { title: string; body: string; cta: ReactNode };
   if (short > 0n)
-    insight = { title: `30 gün içinde ${usdc(short)} açığınız var`, body: `Vadesi gelen ${d.due30.length} borcunuz ${usdc(d.due30Sum)}, bakiyeniz ${usdc(balance)}. Bakiye yükleyin ya da mahsupla borcu azaltın.`, cta: <button className="pill" onClick={() => setTopUp(true)}>Bakiye yükle <ArrowRight size={15} /></button> };
+    insight = { title: `You're ${usdc(short)} short in the next 30 days`, body: `${d.due30.length} payables due total ${usdc(d.due30Sum)}; your balance is ${usdc(balance)}. Top up, or reduce the debt through netting.`, cta: <button className="pill" onClick={() => setTopUp(true)}>Top up <ArrowRight size={15} /></button> };
   else if (!s.firm.nettingOptIn && d.potential && d.potential.cycles > 0)
-    insight = { title: `${usdc(d.potential.amount)} borcunuz nakitsiz kapanabilir`, body: `${d.potential.cycles} kapalı borç zinciri mahsuba katılmanızı bekliyor. Net pozisyonunuz değişmez; aynı tutarda alacağınız da kapanır.`, cta: <TxButton kind="pill" label="Mahsuba katıl" run={joinNetting} onDone={refresh} /> };
+    insight = { title: `${usdc(d.potential.amount)} of your debt could close without cash`, body: `${d.potential.cycles} closed debt chains are waiting for you to join netting. Your net position doesn't change; an equal amount of your receivables closes too.`, cta: <TxButton kind="pill" label="Join netting" run={joinNetting} onDone={refresh} /> };
   else if (d.cycles > 0)
-    insight = { title: `${usdc(d.nettable)} borç nakitsiz kapanmaya hazır`, body: `${d.cycles} döngüde borcunuz ve alacağınız aynı tutarda azalır; para hareket etmez.`, cta: <button className="pill" onClick={() => go("mahsup")}>Döngüleri gör <ArrowRight size={15} /></button> };
+    insight = { title: `${usdc(d.nettable)} of debt ready to close without cash`, body: `Across ${d.cycles} cycles your payables and receivables drop by the same amount; no money moves.`, cta: <button className="pill" onClick={() => go("netting")}>View cycles <ArrowRight size={15} /></button> };
   else if (d.financeable.length > 0)
-    insight = { title: `${usdc(d.financeableSum)} alacağınızı bugün nakde çevirebilirsiniz`, body: `${d.financeable.length} faturanız vadesini beklemeden finansör havuzundan avanslanabilir; tutarın ~%90'ı birkaç saniyede bakiyenizde.`, cta: <button className="pill" onClick={() => go("erken-odeme")}>Teklifleri gör <ArrowRight size={15} /></button> };
+    insight = { title: `You can turn ${usdc(d.financeableSum)} of receivables into cash today`, body: `${plural(d.financeable.length, "invoice")} can be advanced from the financier pool before maturity; ~90% of the amount lands in your balance in seconds.`, cta: <button className="pill" onClick={() => go("early-payment")}>View offers <ArrowRight size={15} /></button> };
   else
-    insight = { title: net >= 0n ? `Net ${usdc(net)} alacaklısınız` : `Net ${usdc(-net)} borçlusunuz`, body: "Bekleyen mahsup ya da erken ödeme fırsatı yok. Yeni faturalar geldikçe burada görünür.", cta: <button className="pill" onClick={() => go("faturalar")}>Faturalar <ArrowRight size={15} /></button> };
+    insight = { title: net >= 0n ? `You're a net creditor of ${usdc(net)}` : `You're a net debtor of ${usdc(-net)}`, body: "No pending netting or early payment opportunities. New invoices will show up here as they arrive.", cta: <button className="pill" onClick={() => go("invoices")}>Invoices <ArrowRight size={15} /></button> };
 
-  // --- Dikkat gerektirenler
+  // --- Needs attention
   const attn: { icon: ReactNode; tone?: "bad" | "warn"; title: string; sub: string; action?: ReactNode }[] = [];
-  if (s.firm.flag) attn.push({ icon: <AlertTriangle size={16} />, tone: "bad", title: `${FLAG[s.firm.flag]} bayrağı`, sub: "Mahsup ve finansman kapalı" });
-  if (short > 0n) attn.push({ icon: <Wallet size={16} />, tone: "bad", title: "Bakiye 30 günlük ödemelere yetmiyor", sub: `${usdc(short)} eksik` });
-  if (!s.firm.nettingOptIn) attn.push({ icon: <RefreshCw size={16} />, tone: "warn", title: "Mahsuba katılmadınız", sub: "Faturalarınız döngülere girmiyor", action: <TxButton size="sm" kind="ghost" label="Katıl" run={joinNetting} onDone={refresh} /> });
-  if (!d.autoPay) attn.push({ icon: <CalendarClock size={16} />, tone: "warn", title: "Otomatik ödeme kapalı", sub: "Vadesi gelen borcu elle ödemeniz gerekir", action: <TxButton size="sm" kind="ghost" label="Aç" run={enableAutoPay} onDone={refresh} /> });
-  if (d.toAccept.length) attn.push({ icon: <FileText size={16} />, tone: "warn", title: `${d.toAccept.length} fatura onayınızı bekliyor`, sub: "Borç olarak kabul ya da red", action: <button className="ghost sm" onClick={() => go("faturalar")}>Aç</button> });
-  if (d.stale.length) attn.push({ icon: <FileText size={16} />, title: `${d.stale.length} alacak teyit bekliyor`, sub: "Teyitsiz alacak mahsuba girmez", action: <button className="ghost sm" onClick={() => go("faturalar")}>Aç</button> });
-  if (d.disputed.length) attn.push({ icon: <AlertTriangle size={16} />, tone: "bad", title: `${d.disputed.length} faturada itiraz`, sub: "Operatör kararı bekleniyor" });
-  if (balance === 0n) attn.push({ icon: <Wallet size={16} />, title: "Bakiyeniz boş", sub: `C-Chain'den ${D.c.stableSymbol} köprüleyin`, action: <button className="ghost sm" onClick={() => setTopUp(true)}>Yükle</button> });
+  if (s.firm.flag) attn.push({ icon: <AlertTriangle size={16} />, tone: "bad", title: `${FLAG[s.firm.flag]} flag`, sub: "Netting and financing are disabled" });
+  if (short > 0n) attn.push({ icon: <Wallet size={16} />, tone: "bad", title: "Balance won't cover 30-day payments", sub: `${usdc(short)} short` });
+  if (!s.firm.nettingOptIn) attn.push({ icon: <RefreshCw size={16} />, tone: "warn", title: "You haven't joined netting", sub: "Your invoices aren't entering cycles", action: <TxButton size="sm" kind="ghost" label="Join" run={joinNetting} onDone={refresh} /> });
+  if (!d.autoPay) attn.push({ icon: <CalendarClock size={16} />, tone: "warn", title: "Auto-pay is off", sub: "You'll need to pay due debts manually", action: <TxButton size="sm" kind="ghost" label="Turn on" run={enableAutoPay} onDone={refresh} /> });
+  if (d.toAccept.length) attn.push({ icon: <FileText size={16} />, tone: "warn", title: `${d.toAccept.length} invoice${d.toAccept.length === 1 ? "" : "s"} awaiting your acceptance`, sub: "Accept as payable or reject", action: <button className="ghost sm" onClick={() => go("invoices")}>Open</button> });
+  if (d.stale.length) attn.push({ icon: <FileText size={16} />, title: `${d.stale.length} receivable${d.stale.length === 1 ? "" : "s"} need${d.stale.length === 1 ? "s" : ""} confirming`, sub: "Unconfirmed receivables aren't netted", action: <button className="ghost sm" onClick={() => go("invoices")}>Open</button> });
+  if (d.disputed.length) attn.push({ icon: <AlertTriangle size={16} />, tone: "bad", title: `${plural(d.disputed.length, "invoice")} disputed`, sub: "Awaiting operator decision" });
+  if (balance === 0n) attn.push({ icon: <Wallet size={16} />, title: "Your balance is empty", sub: `Bridge ${D.c.stableSymbol} from C-Chain`, action: <button className="ghost sm" onClick={() => setTopUp(true)}>Top up</button> });
 
-  // --- Nakit akışı: vadeye göre açık kalemler ve tahmini bakiye (finanse edilmiş alacak zaten tahsil edildi sayılır)
+  // --- Cash flow: open items by due date and projected balance (financed receivables count as already collected)
   let running = balance;
   const flow = d.open.slice(0, 10).map((o) => {
     const out = d.isDebt(o);
@@ -75,19 +75,19 @@ export default function Panel({ s, d, refresh, go }: { s: Snapshot; d: Derived; 
 
   return (
     <div className="page">
-      <PageHead title="Genel bakış" sub="Bakiyeniz, vadesi gelen borçlarınız ve nakitsiz kapanabilecek olanlar."
-        actions={<button className="primary" onClick={() => setTopUp((x) => !x)}><Wallet size={15} />Bakiye yükle</button>} />
+      <PageHead title="Overview" sub="Your balance, upcoming payables, and what can close without cash."
+        actions={<button className="primary" onClick={() => setTopUp((x) => !x)}><Wallet size={15} />Top up</button>} />
 
       {topUp && (
-        <Card title={`Bakiyeye ${D.c.stableSymbol} yükle`} sub={`C-Chain'deki ${D.c.stableSymbol}, ICTT köprüsüyle birkaç saniyede Ouroboros L1'deki bakiyenize geçer. İki imza: onay ve gönderim.`} tone="tint"
-          aside={<button className="ghost sm" onClick={() => setTopUp(false)}>Kapat</button>}>
+        <Card title={`Top up with ${D.c.stableSymbol}`} sub={`${D.c.stableSymbol} on C-Chain moves to your Ouroboros L1 balance in seconds over the ICTT bridge. Two signatures: approve and send.`} tone="tint"
+          aside={<button className="ghost sm" onClick={() => setTopUp(false)}>Close</button>}>
           <div className="row">
             <div className="input-group" style={{ width: 220 }}>
-              <input value={amt} onChange={(e) => setAmt(e.target.value)} inputMode="decimal" aria-label="Tutar" />
+              <input value={amt} onChange={(e) => setAmt(e.target.value)} inputMode="decimal" aria-label="Amount" />
               <span className="suffix">{D.c.stableSymbol}</span>
             </div>
             <TxButton
-              label="Köprüle ve yükle"
+              label="Bridge and top up"
               run={async () => {
                 const a = parseUsdc(amt);
                 const r1 = await write("c", D.c.Stable, erc20Abi, "approve", [D.c.ERC20TokenHome, a]);
@@ -99,22 +99,22 @@ export default function Panel({ s, d, refresh, go }: { s: Snapshot; d: Derived; 
               }}
               onDone={refresh}
             />
-            <span className="hint">Cüzdanınızda <Mock>Fuji test {D.c.stableSymbol}</Mock> ve az miktar test AVAX olmalı.</span>
+            <span className="hint">Your wallet needs <Mock>Fuji test {D.c.stableSymbol}</Mock> and a little test AVAX.</span>
           </div>
         </Card>
       )}
 
       <div className="cols-main">
         <section className="insight">
-          <span className="insight-tag"><Sparkles size={14} />Önemli</span>
+          <span className="insight-tag"><Sparkles size={14} />Priority</span>
           <h2>{insight.title}</h2>
           <p>{insight.body}</p>
           <div className="cta">{insight.cta}</div>
         </section>
         <section className="card attn">
-          <div className="card-title" style={{ marginBottom: 8 }}>Dikkat gerektirenler</div>
+          <div className="card-title" style={{ marginBottom: 8 }}>Needs attention</div>
           {attn.length === 0 ? (
-            <div className="attn-item"><span className="icon-chip good"><CheckCircle2 size={16} /></span><div><div className="attn-title">Bekleyen iş yok</div><div className="attn-sub">Hesap kurulumu tamam, onay bekleyen fatura yok</div></div></div>
+            <div className="attn-item"><span className="icon-chip good"><CheckCircle2 size={16} /></span><div><div className="attn-title">Nothing pending</div><div className="attn-sub">Account set up, no invoices awaiting acceptance</div></div></div>
           ) : attn.slice(0, 5).map((a, i) => (
             <div key={i} className="attn-item">
               <span className={`icon-chip ${a.tone ?? ""}`}>{a.icon}</span>
@@ -126,15 +126,15 @@ export default function Panel({ s, d, refresh, go }: { s: Snapshot; d: Derived; 
       </div>
 
       <div className="cols-4">
-        <div className="card"><Metric icon={<Wallet size={16} />} label="Bakiye" sub={`${D.c.stableSymbol}.d · Ouroboros L1`}><Amount v={balance} /></Metric></div>
+        <div className="card"><Metric icon={<Wallet size={16} />} label="Balance" sub={`${D.c.stableSymbol}.d · Ouroboros L1`}><Amount v={balance} /></Metric></div>
         <div className="card">
-          <Metric icon={<CalendarClock size={16} />} label="30 gün içinde ödenecek" tone={short > 0n ? "bad" : undefined} sub={d.due30.length === 0 ? "yaklaşan borç yok" : `${d.due30.length} fatura · ${short > 0n ? `${usdc(short)} eksik` : "bakiye yeterli"}`}>
+          <Metric icon={<CalendarClock size={16} />} label="Due in 30 days" tone={short > 0n ? "bad" : undefined} sub={d.due30.length === 0 ? "no upcoming payables" : `${plural(d.due30.length, "invoice")} · ${short > 0n ? `${usdc(short)} short` : "balance sufficient"}`}>
             <Amount v={d.due30Sum} />
           </Metric>
           <div style={{ padding: "0 22px 20px" }}><Meter value={d.due30Sum} max={balance > d.due30Sum ? balance : d.due30Sum || 1n} tone={short > 0n ? "bad" : undefined} /></div>
         </div>
         <div className="card">
-          <Metric icon={<Scale size={16} />} label="Net pozisyon" sub={`alacak ${usdc(d.recvSum)} · borç ${usdc(d.paySum)}`}>
+          <Metric icon={<Scale size={16} />} label="Net position" sub={`receivable ${usdc(d.recvSum)} · payable ${usdc(d.paySum)}`}>
             <span className={net >= 0n ? "pos" : "neg"}><Amount v={net >= 0n ? net : -net} sign={net >= 0n ? "+" : "−"} /></span>
           </Metric>
           <div style={{ padding: "0 22px 20px" }}>
@@ -142,22 +142,22 @@ export default function Panel({ s, d, refresh, go }: { s: Snapshot; d: Derived; 
           </div>
         </div>
         <div className="card">
-          <Metric icon={<Zap size={16} />} label="Nakde çevrilebilir" sub={d.financeable.length ? `${d.financeable.length} alacak · erken ödemeye uygun` : "uygun alacak yok"}><Amount v={d.financeableSum} /></Metric>
+          <Metric icon={<Zap size={16} />} label="Convertible to cash" sub={d.financeable.length ? `${plural(d.financeable.length, "receivable")} · eligible for early payment` : "no eligible receivables"}><Amount v={d.financeableSum} /></Metric>
         </div>
       </div>
 
-      <Card title="Nakit akışı" sub="Vadeye göre açık kalemler ve her kalemden sonraki tahmini bakiye." flush
-        aside={<button className="ghost sm" onClick={() => go("faturalar")}>Tüm faturalar <ArrowRight size={14} /></button>}>
-        {flow.length === 0 ? <Empty title="Açık fatura yok" /> : (
+      <Card title="Cash flow" sub="Open items by due date and the projected balance after each one." flush
+        aside={<button className="ghost sm" onClick={() => go("invoices")}>All invoices <ArrowRight size={14} /></button>}>
+        {flow.length === 0 ? <Empty title="No open invoices" /> : (
           <table>
-            <thead><tr><th>Vade</th><th>Karşı taraf</th><th className="r">Giriş</th><th className="r">Çıkış</th><th className="r">Tahmini bakiye</th></tr></thead>
+            <thead><tr><th>Due date</th><th>Counterparty</th><th className="r">In</th><th className="r">Out</th><th className="r">Projected balance</th></tr></thead>
             <tbody>
               {flow.map(({ o, out, after, counts }) => (
                 <tr key={o.id} className={counts ? "" : "dim"}>
                   <td><div className="cell-main">{day(o.dueDate)}</div><div className="cell-sub">{rel(o.dueDate, s.now)}</div></td>
                   <td>
                     <div className="cell-main">{o.counterpartyLabel ?? o.counterparty.slice(0, 10)}</div>
-                    <div className="cell-sub">{out ? "borç" : "alacak"}{o.financed && !out && " · erken ödendi"}{o.status === 3 && " · itirazlı"}</div>
+                    <div className="cell-sub">{out ? "payable" : "receivable"}{o.financed && !out && " · paid early"}{o.status === 3 && " · disputed"}</div>
                   </td>
                   <td className="r pos">{!out && <Amount v={o.remaining} sign="+" />}</td>
                   <td className="r neg">{out && <Amount v={o.remaining} sign="−" />}</td>
@@ -170,24 +170,24 @@ export default function Panel({ s, d, refresh, go }: { s: Snapshot; d: Derived; 
       </Card>
 
       <div className="cols">
-        <Card title="Vadede otomatik ödeme" sub="Yetki yalnızca vadesi gelmiş kendi borcunuzu, doğru alacaklıya, tam kalan tutar kadar ödemeye yarar."
-          aside={d.autoPay ? <Badge tone="good">açık</Badge> : <Badge>kapalı</Badge>}>
-          <TxButton size="sm" label={d.autoPay ? "Kapat" : "Aç"} kind={d.autoPay ? "ghost" : "primary"}
+        <Card title="Auto-pay at maturity" sub="The approval can only pay your own matured debt, to the right creditor, for exactly the remaining amount."
+          aside={d.autoPay ? <Badge tone="good">on</Badge> : <Badge>off</Badge>}>
+          <TxButton size="sm" label={d.autoPay ? "Turn off" : "Turn on"} kind={d.autoPay ? "ghost" : "primary"}
             run={() => write("l1", D.l1.ERC20TokenRemote, remoteAbi, "approve", [D.l1.OuroborosLedger, d.autoPay ? 0n : maxUint256])} onDone={refresh} />
         </Card>
-        <Card title="Mahsup politikası" sub="Aynı döngüdeki faturaların vadeleri arasında kabul ettiğiniz en büyük fark. Döngüde en katı firmanın toleransı uygulanır."
-          aside={s.firm.nettingOptIn ? <Badge tone="good">katılıyor · ≤ {s.firm.maxMaturityGapDays} gün</Badge> : <Badge>katılmıyor</Badge>}>
+        <Card title="Netting policy" sub="The largest gap you accept between due dates of invoices in the same cycle. The strictest company's tolerance applies to the cycle."
+          aside={s.firm.nettingOptIn ? <Badge tone="good">joined · ≤ {s.firm.maxMaturityGapDays} days</Badge> : <Badge>not joined</Badge>}>
           <div className="row">
             <div className="input-group" style={{ width: 140 }}>
-              <input value={gap} onChange={(e) => setGap(e.target.value)} inputMode="numeric" aria-label="Vade farkı" />
-              <span className="suffix">gün</span>
+              <input value={gap} onChange={(e) => setGap(e.target.value)} inputMode="numeric" aria-label="Due date gap" />
+              <span className="suffix">days</span>
             </div>
-            <TxButton size="sm" label={s.firm.nettingOptIn ? "Güncelle" : "Mahsuba katıl"} run={() => write("l1", D.l1.OuroborosRegistry, registryAbi, "setNettingPolicy", [true, Number(gap)])} onDone={refresh} />
-            {s.firm.nettingOptIn && <TxButton size="sm" label="Mahsuptan çık" kind="ghost" run={() => write("l1", D.l1.OuroborosRegistry, registryAbi, "setNettingPolicy", [false, Number(gap)])} onDone={refresh} />}
+            <TxButton size="sm" label={s.firm.nettingOptIn ? "Update" : "Join netting"} run={() => write("l1", D.l1.OuroborosRegistry, registryAbi, "setNettingPolicy", [true, Number(gap)])} onDone={refresh} />
+            {s.firm.nettingOptIn && <TxButton size="sm" label="Leave netting" kind="ghost" run={() => write("l1", D.l1.OuroborosRegistry, registryAbi, "setNettingPolicy", [false, Number(gap)])} onDone={refresh} />}
           </div>
         </Card>
       </div>
-      <div className="hint">İşlem kredisi {(Number(BigInt(s.gas) / 10n ** 14n) / 10_000).toLocaleString("tr-TR")} ORB · Ouroboros L1 gaz tokeni, KYB'de operatör yükler.</div>
+      <div className="hint">Transaction credit {(Number(BigInt(s.gas) / 10n ** 14n) / 10_000).toLocaleString("en-US")} ORB · Ouroboros L1 gas token, loaded by the operator at KYB.</div>
     </div>
   );
 }

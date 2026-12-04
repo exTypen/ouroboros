@@ -1,4 +1,4 @@
-// GET /api/plan — mahsup planı. Firma: yalnızca içinde olduğu döngüler (uzak firmalar anonim). Operatör: tüm grafik.
+// GET /api/plan — netting plan. Company: only cycles it is part of (distant companies anonymized). Operator: the full graph.
 import { route } from "../lib/http.js";
 import { authenticate, isOperator, nettingPlan } from "../lib/server.js";
 

@@ -1,5 +1,5 @@
-// Tarayıcı tarafı zincir erişimi: yazma işlemleri firmanın kendi cüzdanıyla imzalanır.
-// L1'e cüzdan, rpc-gate'in "wallet" rolüyle bağlanır (tx gönderir, makbuz okur; ticari veri okuyamaz).
+// Browser-side chain access: writes are signed with the company's own wallet.
+// The wallet reaches the L1 via rpc-gate's "wallet" role (sends txs, reads receipts; cannot read business data).
 import { createPublicClient, createWalletClient, custom, defineChain, http, type Abi, type Address, type Hex } from "viem";
 import dep from "../deployments.json";
 import type { Deployments } from "../lib/deployments";
@@ -27,7 +27,7 @@ export const pubL1 = createPublicClient({ chain: l1Chain, transport: http() });
 type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> };
 const eth = (): Eth => {
   const e = (window as unknown as { ethereum?: Eth }).ethereum;
-  if (!e) throw new Error("Tarayıcıda cüzdan bulunamadı (MetaMask veya Core kurun).");
+  if (!e) throw new Error("No wallet found in the browser (install MetaMask or Core).");
   return e;
 };
 
@@ -53,7 +53,7 @@ async function ensureChain(which: "l1" | "c") {
 
 export type TxResult = { hash: Hex; chain: "l1" | "c"; url: string | null };
 
-/** Tek bir kontrat yazma işlemi: zinciri seç, imzala, makbuzu bekle. */
+/** A single contract write: switch chain, sign, wait for the receipt. */
 export async function write(which: "l1" | "c", address: Address, abi: Abi | readonly unknown[], functionName: string, args: unknown[]): Promise<TxResult> {
   await ensureChain(which);
   const chain = which === "l1" ? l1Chain : cChain;
@@ -61,9 +61,9 @@ export async function write(which: "l1" | "c", address: Address, abi: Abi | read
   const w = createWalletClient({ account: account!, chain, transport: custom(eth()) });
   const hash = await w.writeContract({ address, abi: abi as Abi, functionName, args, chain } as never);
   const pub = which === "l1" ? pubL1 : pubC;
-  // checkReplacement kapalı: rpc-gate cüzdan rolü eth_getTransactionByHash vermez (başkasının calldata'sı sızmasın).
+  // checkReplacement off: rpc-gate's wallet role does not serve eth_getTransactionByHash (so others' calldata cannot leak).
   const r = await pub.waitForTransactionReceipt({ hash, checkReplacement: false, pollingInterval: 1000, timeout: 120_000 });
-  if (r.status !== "success") throw new Error("İşlem geri döndü");
+  if (r.status !== "success") throw new Error("Transaction reverted");
   return { hash, chain: which, url: chain.blockExplorers ? `${chain.blockExplorers.default.url}/tx/${hash}` : null };
 }
 

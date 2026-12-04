@@ -1,5 +1,5 @@
-// Sunucu tarafı (API uç noktaları): L1'i operatör erişimiyle okur, firmaya yalnızca kendi verisini döner.
-// Gizlilik modeli: tarayıcı L1'i okuyamaz (rpc-gate'te eth_call/getLogs kapalı); okuma bu API'den, imzalı oturumla.
+// Server side (API endpoints): reads the L1 with operator access, returns each company only its own data.
+// Privacy model: the browser cannot read the L1 (eth_call/getLogs are closed on rpc-gate); reads go through this API with a signed session.
 import { createPublicClient, http, parseAbiItem, verifyMessage, type Address, type Hex } from "viem";
 import { readFileSync, existsSync } from "node:fs";
 import registryAbi from "../src/abi/OuroborosRegistry.json" with { type: "json" };
@@ -18,11 +18,11 @@ export function cfg(): Deployments & { l1Rpc: string } {
 }
 
 export function l1() {
-  // JSON-RPC batch: rpc-gate hız sınırı HTTP isteği başına sayar; 20 çağrı = 1 istek.
+  // JSON-RPC batch: rpc-gate rate-limits per HTTP request; 20 calls = 1 request.
   return createPublicClient({ transport: http(cfg().l1Rpc, { batch: { batchSize: 20, wait: 10 } }) });
 }
 
-/** Firma adları zincirde değil, API'de durur (ticari gizlilik). seed-demo.ts yazar. */
+/** Company names live in the API, not on chain (commercial privacy). Written by seed-demo.ts. */
 export function labels(): Record<string, string> {
   const raw = env("FIRM_LABELS_JSON");
   if (raw) return JSON.parse(raw);
@@ -30,19 +30,19 @@ export function labels(): Record<string, string> {
   return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : {};
 }
 
-// ------------------------------------------------------------------ oturum
+// ------------------------------------------------------------------ session
 
-export const sessionMessage = (addr: string, ts: number) => `Ouroboros oturumu\nAdres: ${addr.toLowerCase()}\nZaman: ${ts}`;
+export const sessionMessage = (addr: string, ts: number) => `Ouroboros session\nAddress: ${addr.toLowerCase()}\nTime: ${ts}`;
 
-/** İmzalı oturum: { address, ts, sig } başlıklardan. 1 saat geçerli. */
+/** Signed session: { address, ts, sig } from headers. Valid for 1 hour. */
 export async function authenticate(h: Record<string, string | string[] | undefined>): Promise<Address> {
   const address = String(h["x-ouroboros-address"] ?? "") as Address;
   const ts = Number(h["x-ouroboros-ts"] ?? 0);
   const sig = String(h["x-ouroboros-sig"] ?? "") as Hex;
-  if (!/^0x[0-9a-fA-F]{40}$/.test(address) || !sig) throw new HttpError(401, "oturum yok");
-  if (Math.abs(Date.now() / 1000 - ts) > 3600) throw new HttpError(401, "oturum süresi doldu");
+  if (!/^0x[0-9a-fA-F]{40}$/.test(address) || !sig) throw new HttpError(401, "no session");
+  if (Math.abs(Date.now() / 1000 - ts) > 3600) throw new HttpError(401, "session expired");
   const ok = await verifyMessage({ address, message: sessionMessage(address, ts), signature: sig }).catch(() => false);
-  if (!ok) throw new HttpError(401, "imza geçersiz");
+  if (!ok) throw new HttpError(401, "invalid signature");
   return address;
 }
 
@@ -52,7 +52,7 @@ export class HttpError extends Error {
   }
 }
 
-// ------------------------------------------------------------------ zincir okuma
+// ------------------------------------------------------------------ chain reads
 
 const recorded = parseAbiItem(
   "event ObligationRecorded(bytes32 indexed id, address indexed debtor, address indexed creditor, uint256 amount, uint64 dueDate, bool attested)",
@@ -74,7 +74,7 @@ export type Obl = {
   frozenBy: Address;
 };
 
-/** Tüm kenarlar (operatör görünümü). Küçük demo zincirinde 0'dan log taraması yeterli. */
+/** All edges (operator view). On the small demo chain a log scan from block 0 is enough. */
 export async function allObligations(filter?: { party?: Address }): Promise<Obl[]> {
   const c = l1();
   const { OuroborosLedger } = cfg().l1;
@@ -151,8 +151,8 @@ export async function firmSnapshot(me: Address) {
   };
 }
 
-/** Mahsup planı. Firma görünümü: yalnızca kendisinin içinde olduğu döngüler; doğrudan karşı tarafları dışındaki
- *  firmalar anonimleştirilir ("Firma 3"). Operatör görünümü: tüm grafik. */
+/** Netting plan. Company view: only cycles the company is part of; companies other than its direct
+ *  counterparties are anonymized ("Company 3"). Operator view: the full graph. */
 export async function nettingPlan(viewer: Address | "operator") {
   const obls = await allObligations();
   const parties = [...new Set(obls.flatMap((o) => [o.debtor, o.creditor]))] as Address[];
@@ -165,7 +165,7 @@ export async function nettingPlan(viewer: Address | "operator") {
   const plan = planNetting(edges, firms, { now });
   const L = labels();
   const me = viewer === "operator" ? null : viewer.toLowerCase();
-  // Mahsuba katılmamış firmaya "katılırsan ne kapanır" göstermek için: kendisini uygun sayarak planı yeniden hesapla.
+  // To show a company not opted into netting "what would close if you joined": recompute the plan treating it as eligible.
   let potential: { cycles: number; amount: string } | null = null;
   const mine = me ? firms.find((f) => f.address.toLowerCase() === me) : undefined;
   if (mine && !mine.eligible) {
@@ -178,14 +178,14 @@ export async function nettingPlan(viewer: Address | "operator") {
   const name = (a: string) => {
     const k = a.toLowerCase();
     if (!me || neighbours.has(k)) return L[k] ?? `${a.slice(0, 6)}…${a.slice(-4)}`;
-    if (!anon.has(k)) anon.set(k, `Firma ${anon.size + 1}`);
+    if (!anon.has(k)) anon.set(k, `Company ${anon.size + 1}`);
     return anon.get(k)!;
   };
   const cycles = plan.cycles
     .filter((c) => !me || c.firms.some((f) => f.toLowerCase() === me))
     .map((c) => ({
       ids: c.ids, amount: c.amount.toString(), firms: c.firms.map(name), dueSpreadDays: c.dueSpreadDays, calldata: settleCalldata(c),
-      mine: me ? obls.filter((o) => c.ids.includes(o.id) && (o.debtor.toLowerCase() === me || o.creditor.toLowerCase() === me)).map((o) => ({ id: o.id, side: o.debtor.toLowerCase() === me ? "borç" : "alacak" })) : [],
+      mine: me ? obls.filter((o) => c.ids.includes(o.id) && (o.debtor.toLowerCase() === me || o.creditor.toLowerCase() === me)).map((o) => ({ id: o.id, side: o.debtor.toLowerCase() === me ? "payable" : "receivable" })) : [],
     }));
   const s = plan.stats;
   return {
@@ -197,7 +197,7 @@ export async function nettingPlan(viewer: Address | "operator") {
   };
 }
 
-/** Operatör = ledger'da ATTESTER_ROLE veya DEFAULT_ADMIN_ROLE sahibi. */
+/** Operator = holder of ATTESTER_ROLE or DEFAULT_ADMIN_ROLE on the ledger. */
 export async function isOperator(a: Address) {
   const c = l1();
   const { OuroborosLedger } = cfg().l1;
