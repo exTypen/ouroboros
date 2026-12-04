@@ -11,7 +11,7 @@ import {MockERC20} from "./mocks/CrossChainMocks.sol";
 contract LedgerHandler is Test {
     OuroborosLedger public ledger;
     OuroborosRegistry public registry;
-    MockERC20 public tl;
+    MockERC20 public usdc;
     address public attester;
     address[] public firms;
     bytes32[] public ids;
@@ -24,7 +24,7 @@ contract LedgerHandler is Test {
     uint256 public nonce;
 
     constructor(OuroborosLedger l, OuroborosRegistry r, MockERC20 t, address att, address[] memory f) {
-        (ledger, registry, tl, attester, firms) = (l, r, t, att, f);
+        (ledger, registry, usdc, attester, firms) = (l, r, t, att, f);
     }
 
     function attest(uint256 d, uint256 c, uint128 amount, uint32 days_) external {
@@ -110,9 +110,9 @@ contract LedgerHandler is Test {
         OuroborosLedger.Obligation memory o = ledger.getObligation(id);
         if (o.status != OuroborosLedger.Status.Active) return;
         if (block.timestamp < o.dueDate) vm.warp(o.dueDate);
-        tl.mint(o.debtor, o.remaining);
+        usdc.mint(o.debtor, o.remaining);
         vm.prank(o.debtor);
-        tl.approve(address(ledger), o.remaining);
+        usdc.approve(address(ledger), o.remaining);
         ledger.payDue(id);
     }
 
@@ -149,18 +149,18 @@ contract LedgerHandler is Test {
 contract LedgerInvariantTest is StdInvariant, Test {
     OuroborosLedger ledger;
     OuroborosRegistry registry;
-    MockERC20 tl;
+    MockERC20 usdc;
     LedgerHandler handler;
     address admin = makeAddr("admin");
     address attester = makeAddr("attester");
 
     function setUp() public {
         vm.warp(1_800_000_000);
-        tl = new MockERC20("TL", "TL");
+        usdc = new MockERC20("USDC", "USDC");
         address[] memory f = new address[](4);
         vm.startPrank(admin);
         registry = new OuroborosRegistry(admin, address(0), address(0));
-        ledger = new OuroborosLedger(admin, tl, registry);
+        ledger = new OuroborosLedger(admin, usdc, registry);
         registry.grantRole(registry.FLAGGER_ROLE(), address(ledger));
         ledger.grantRole(ledger.ATTESTER_ROLE(), attester);
         for (uint256 i; i < 4; ++i) {
@@ -172,7 +172,7 @@ contract LedgerInvariantTest is StdInvariant, Test {
             vm.prank(f[i]);
             registry.setNettingPolicy(true, 30);
         }
-        handler = new LedgerHandler(ledger, registry, tl, attester, f);
+        handler = new LedgerHandler(ledger, registry, usdc, attester, f);
         targetContract(address(handler));
         // Temerrüt borçluyu kalıcı olarak mahsuptan çıkarır; bu suite'te değer-nötrlüğü zorlamak için
         // hedef dışı. Temerrüt yolu birim testlerde ve Financing suite'inde.
@@ -221,9 +221,9 @@ contract LedgerInvariantTest is StdInvariant, Test {
         assertFalse(handler.netNeutralBroken());
     }
 
-    /// @notice Ledger hiçbir zaman TL tutmaz (ödemeler doğrudan borçludan alacaklıya).
+    /// @notice Ledger hiçbir zaman token tutmaz (ödemeler doğrudan borçludan alacaklıya).
     function invariant_LedgerHoldsNoFunds() public view {
-        assertEq(tl.balanceOf(address(ledger)), 0);
+        assertEq(usdc.balanceOf(address(ledger)), 0);
     }
 
     /// @dev İstatistik: her koşuda gerçekten kaç döngü mahsup edildi (değişmezlerin boş geçmediğini gösterir).

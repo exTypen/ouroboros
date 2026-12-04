@@ -2,7 +2,7 @@
 # rpc-gate smoke: yerel Ouroboros L1'e karşı rol/metot/tx-allowlist kontrolleri.
 set -euo pipefail
 cd "$(dirname "$0")"
-L1RPC=${L1RPC:-http://127.0.0.1:9654/ext/bc/2iQWSwbovSxPxsUHwizyuLMDPj2RMK5xjPHB1zVkHjGGSamVHq/rpc}
+L1RPC=${L1RPC:-http://127.0.0.1:9650/ext/bc/23Zx6p8sooLBKAiBgyh8jnUR4LuZviE1jzZGY11qVcaKesPaf9/rpc}
 DEMO_TX=$1; OTHER_TX=$2; LEDGER=$3
 V=$(node server.mjs --new-token); VT=$(echo "$V" | jq -r .token); VH=$(echo "$V" | jq -r .sha256)
 O=$(node server.mjs --new-token); OT=$(echo "$O" | jq -r .token); OH=$(echo "$O" | jq -r .sha256)
@@ -21,7 +21,7 @@ chk() { if [[ "$2" == *"$3"* ]]; then echo "PASS  $1"; ok=$((ok+1)); else echo "
 U=http://127.0.0.1:18545/v/$VT
 chk "token yok -> 401" "$(q http://127.0.0.1:18545/ '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}')" "invalid token"
 chk "yanlış token -> 401" "$(q http://127.0.0.1:18545/v/AAAAAAAAAAAAAAAAAAAAAAAA '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}')" "invalid token"
-chk "jüri: eth_chainId = 0x1e61 (7777)" "$(q $U '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}')" '"result":"0x1e61"'
+chk "jüri: eth_chainId = 0x77133 (487731)" "$(q $U '{"jsonrpc":"2.0","id":1,"method":"eth_chainId","params":[]}')" '"result":"0x77133"'
 chk "jüri: eth_getCode (ledger kodu var)" "$(q $U '{"jsonrpc":"2.0","id":1,"method":"eth_getCode","params":["'$LEDGER'","latest"]}')" '"result":"0x6080'
 chk "jüri: demo tx makbuzu (status 0x1)" "$(q $U '{"jsonrpc":"2.0","id":1,"method":"eth_getTransactionReceipt","params":["'$DEMO_TX'"]}')" '"status":"0x1"'
 chk "jüri: listede olmayan tx reddedilir" "$(q $U '{"jsonrpc":"2.0","id":1,"method":"eth_getTransactionReceipt","params":["'$OTHER_TX'"]}')" "not in this token"

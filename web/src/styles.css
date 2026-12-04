@@ -196,9 +196,6 @@ details.disclose > summary::-webkit-details-marker { display: none; }
 .stepper > div.done { background: var(--panel); color: var(--ink-2); border-color: var(--line); }
 .stepper > div.now { background: var(--ink); color: #fff; border-color: var(--ink); animation: pulse 1.4s infinite; }
 @keyframes pulse { 50% { opacity: .7; } }
-.opp { padding: 22px 24px; display: grid; gap: 8px; align-content: start; }
-.opp-kicker { font-size: 14.5px; color: var(--muted); display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-.opp-value { font-size: 28px; font-weight: 600; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .empty { padding: 36px 22px; text-align: center; color: var(--muted); }
 .empty-title { color: var(--ink); font-weight: 550; margin-bottom: 4px; }
 

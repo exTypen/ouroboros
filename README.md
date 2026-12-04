@@ -13,7 +13,7 @@
 | **Event** | DeFi Hackathon · 4Vision × Team1 Türkiye · 2–5 Dec 2026 · Arkhaus İstanbul |
 | **Challenge / track** | Payments & Stablecoins (also Real-World Assets: invoice receivables) |
 | **Short description** | Businesses that sell to each other on credit are usually debtor and creditor at the same time, yet each one pays its debts in cash. Ouroboros keeps every firm's invoices on a permissioned Avalanche L1, finds closed debt cycles and settles them in one transaction with no cash moving. What is left can be sold early to a licensed financier pool on C-Chain over ICM/ICTT, which pays 90% of the invoice in seconds and sees only an amount, a due date and a risk tier. |
-| **Repository** | TODO: URL of this fork |
+| **Repository** | https://github.com/exTypen/ouroboros |
 | **Live demo** | https://ouroboros.extypen.me |
 | **Demo video** | TODO: 2.5 minutes at most |
 | **Pitch deck** | TODO: link, or "N/A" |
@@ -73,8 +73,6 @@ Deploy transactions:
 | OuroborosRegistry | L1 | `0xcb458edbb9b1d6aec2ecdea522b45dc679e676a4375926a879ec934ac5819064` |
 | OuroborosLedger | L1 | `0x23ab36a889132acbd8f1ae25d22f543514cd1ef9a2159dafced435e6ddbee158` |
 | OuroborosGateway | L1 | `0x48f075ed544d71631e0d44e06a3d3ceb4351cb4f57bab050d940b1e933be17db` |
-
-An earlier Fuji deployment with a test TRY token (`MockTRY`, `ERC20TokenHome` `0x75a5…`, `OuroborosPool` `0x2bac…`) was replaced by the USDC version above and is not used by the product.
 
 ### 3.2 Transactions the demo shows
 
@@ -253,7 +251,7 @@ N/A: the product has no AI component. (AI was used to build it, see section 4.)
 - Running your own L1 also needs avalanchego, platform-cli and the icm-relayer; see `README-DEV.md` and `ops/README.md`.
 
 ```bash
-git clone TODO: your repo URL
+git clone https://github.com/exTypen/ouroboros
 cd ouroboros
 cp .env.example .env   # then add your own keys
 cd contracts && ./setup-deps.sh && forge build && forge test
@@ -275,16 +273,17 @@ cd ../web && npm ci && npm run dev:api & npm run dev
 | `FIRM_LABELS_JSON` | No | Firm names shown by the API (names are not on chain) |
 | `SEED_OPERATOR_PK` | Only for demo seed | Operator key used by `npm run seed` |
 | `SEED_BUDGET_USDC` | No | USDC the seed may spend (default 40) |
-| `LOCAL_EWOQ_PK` | Only for local smoke tests | The public test key of a local Avalanche network |
+| `STABLE` | No | Stablecoin on C-Chain (default: Circle Fuji USDC) |
+| `SEED_OWNER`, `SEED_OWNER_LABEL` | No | A real wallet that replaces one demo firm in the seed and gets the operator roles |
 
 **Tests:**
-- `forge test`: 48 tests in total.
+- `forge test`: 47 tests in total.
   - Unit tests for registry, ledger and netting.
   - The financing flow with mocked ICM/ICTT.
   - Fuzzing of netting neutrality.
   - Invariants: double entry, aggregates match edges, netting is value-neutral, the ledger holds no funds.
 - `npm test` in `engine/`: 10 tests of the cycle planner.
-- `smoke/`: real outputs from a local Avalanche network (precompiles, full ICM/ICTT flow, privacy with `validatorOnly`, rpc-gate roles).
+- `rpc-gate/smoke.sh`: 20 role checks (jury, wallet, operator) against the live L1, all passing.
 - The UI flow was also tested end to end on Fuji with a headless browser: 8/8 flows passed.
 
 ## 12. Project structure
@@ -298,7 +297,6 @@ cd ../web && npm ci && npm run dev:api & npm run dev
 ├── relayer/        ICM relayer identity and config example
 ├── l1/             L1 genesis (precompiles, allowlists)
 ├── ops/            EC2 provisioning, systemd units, Caddyfile, deploy script, health check
-├── smoke/          local-network smoke tests and their outputs
 ├── docs/assets/    screenshots
 └── hackathon.json  facts for the jury and the judge tool
 ```

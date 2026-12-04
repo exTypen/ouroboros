@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { HttpError } from "./server.js";
 
-/** Vercel Node fonksiyonu ve yerel geliştirme sunucusu için ortak sarmalayıcı. */
+/** API uç noktaları için ortak JSON sarmalayıcı (server/index.ts kullanır). */
 export const route =
   (fn: (req: IncomingMessage) => Promise<unknown>) => async (req: IncomingMessage, res: ServerResponse) => {
     res.setHeader("content-type", "application/json");

@@ -9,19 +9,18 @@ import {OuroborosRegistry} from "../src/l1/OuroborosRegistry.sol";
 import {OuroborosLedger} from "../src/l1/OuroborosLedger.sol";
 import {OuroborosGateway} from "../src/l1/OuroborosGateway.sol";
 import {OuroborosPool} from "../src/cchain/OuroborosPool.sol";
-import {MockTRY} from "../src/cchain/MockTRY.sol";
 import {OuroborosMessages} from "../src/shared/OuroborosMessages.sol";
-import {MockTeleporter, MockTokenHome, MockTokenRemote} from "./mocks/CrossChainMocks.sol";
+import {MockERC20, MockTeleporter, MockTokenHome, MockTokenRemote} from "./mocks/CrossChainMocks.sol";
 
-/// @notice L1 (registry, ledger, gateway) ve C-Chain (pool, MockTRY) tek EVM'de; ICM/ICTT kuyruklu mock'larla.
+/// @notice L1 (registry, ledger, gateway) ve C-Chain (pool, USDC) tek EVM'de; ICM/ICTT kuyruklu mock'larla.
 contract FinancingBase is Test {
     bytes32 constant L1 = keccak256("ouroboros-l1");
     bytes32 constant CC = keccak256("c-chain");
 
     MockTeleporter tp;
-    MockTRY mtry; // C-Chain TL
+    MockERC20 usdc; // C-Chain USDC
     MockTokenHome home; // C-Chain ICTT home
-    MockTokenRemote tl; // L1 TL (ICTT remote)
+    MockTokenRemote usdcL1; // L1 USDC.d (ICTT remote)
     OuroborosRegistry registry;
     OuroborosLedger ledger;
     OuroborosGateway gateway;
@@ -43,32 +42,32 @@ contract FinancingBase is Test {
         vm.warp(1_800_000_000);
         tp = new MockTeleporter();
         vm.startPrank(admin);
-        mtry = new MockTRY(admin);
-        home = new MockTokenHome(IERC20(address(mtry)), CC);
-        tl = new MockTokenRemote(home, L1);
-        home.setRemote(tl);
+        usdc = new MockERC20("USDC", "USDC");
+        home = new MockTokenHome(IERC20(address(usdc)), CC);
+        usdcL1 = new MockTokenRemote(home, L1);
+        home.setRemote(usdcL1);
 
         registry = new OuroborosRegistry(admin, address(0), address(0));
-        ledger = new OuroborosLedger(admin, IERC20(address(tl)), registry);
-        gateway = new OuroborosGateway(admin, ITeleporterMessenger(address(tp)), ledger, registry, IERC20(address(tl)));
+        ledger = new OuroborosLedger(admin, IERC20(address(usdcL1)), registry);
+        gateway = new OuroborosGateway(admin, ITeleporterMessenger(address(tp)), ledger, registry, IERC20(address(usdcL1)));
         ledger.setGateway(address(gateway));
         registry.grantRole(registry.FLAGGER_ROLE(), address(ledger));
         ledger.grantRole(ledger.ATTESTER_ROLE(), attester);
         registry.onboard(seller, keccak256("vknB"), 2);
         registry.onboard(buyer, keccak256("vknA"), 2);
 
-        pool = new OuroborosPool(admin, IERC20(address(mtry)), ITeleporterMessenger(address(tp)), IERC20TokenTransferrer(address(home)));
+        pool = new OuroborosPool(admin, IERC20(address(usdc)), ITeleporterMessenger(address(tp)), IERC20TokenTransferrer(address(home)));
         gateway.configure(OuroborosGateway.Remote({cChainBlockchainID: CC, pool: address(pool), tokenHome: address(home), fallbackRecipientC: fbC}));
-        pool.configure(OuroborosPool.Remote({l1BlockchainID: L1, gateway: address(gateway), tokenRemote: address(tl), fallbackRecipientL1: fbL1}));
+        pool.configure(OuroborosPool.Remote({l1BlockchainID: L1, gateway: address(gateway), tokenRemote: address(usdcL1), fallbackRecipientL1: fbL1}));
         pool.grantRole(pool.LP_ROLE(), lp);
-        mtry.mint(lp, LP_DEPOSIT);
+        usdc.mint(lp, LP_DEPOSIT);
         vm.stopPrank();
 
         tp.setChain(address(gateway), L1);
         tp.setChain(address(pool), CC);
 
         vm.startPrank(lp);
-        mtry.approve(address(pool), LP_DEPOSIT);
+        usdc.approve(address(pool), LP_DEPOSIT);
         pool.deposit(LP_DEPOSIT, lp);
         vm.stopPrank();
     }
@@ -84,12 +83,12 @@ contract FinancingBase is Test {
         c = gateway.requestFinancing(id, keccak256("salt"));
     }
 
-    /// @dev Firma tek bakiyesine C-Chain'den TL yükler (ICTT ile). L1 arzı daima köprü kilidiyle eşit kalır.
+    /// @dev Firma tek bakiyesine C-Chain'den USDC yükler (ICTT ile). L1 arzı daima köprü kilidiyle eşit kalır.
     function _topUp(address firm, uint256 amount) internal {
         vm.prank(admin);
-        mtry.mint(firm, amount);
+        usdc.mint(firm, amount);
         vm.startPrank(firm);
-        mtry.approve(address(home), amount);
+        usdc.approve(address(home), amount);
         home.bridgeTo(firm, amount);
         vm.stopPrank();
     }
@@ -120,30 +119,30 @@ contract FinancingTest is FinancingBase {
         assertEq(pool.outstanding(), advance);
         assertEq(pool.totalAssets(), LP_DEPOSIT, "avans cikinca toplam varlik degismez");
 
-        // C -> L1 : ICTT avans teslimi; satıcı avansı L1 TL olarak alır
+        // C -> L1 : ICTT avans teslimi; satıcı avansı L1 USDC.d olarak alır
         home.deliverOut();
-        assertEq(tl.balanceOf(seller), advance);
+        assertEq(usdcL1.balanceOf(seller), advance);
         assertEq(uint8(_status(c)), uint8(OuroborosGateway.FStatus.Funded));
         assertTrue(ledger.getObligation(id).financed);
 
         // vadede alıcının tek bakiyesinden otomatik ödeme -> geçit -> havuz + holdback satıcıya
         _topUp(buyer, FACE);
         vm.prank(buyer);
-        tl.approve(address(ledger), type(uint256).max);
+        usdcL1.approve(address(ledger), type(uint256).max);
         vm.warp(due);
         vm.prank(keeper);
         ledger.payDue(id);
-        assertEq(tl.balanceOf(seller), FACE - fee, "satici: avans + holdback = face - fee");
+        assertEq(usdcL1.balanceOf(seller), FACE - fee, "satici: avans + holdback = face - fee");
         assertEq(uint8(_status(c)), uint8(OuroborosGateway.FStatus.Repaid));
 
-        tl.deliverOut(); // L1 -> C ICTT REPAY
+        usdcL1.deliverOut(); // L1 -> C ICTT REPAY
         (,, ds) = _deal(c);
         assertEq(uint8(ds), uint8(OuroborosPool.DStatus.Repaid));
         assertEq(pool.outstanding(), 0);
         assertEq(pool.totalFeesEarned(), fee);
         assertEq(pool.totalAssets(), LP_DEPOSIT + fee, "LP kazanci = iskonto");
-        assertEq(mtry.balanceOf(address(home)), tl.totalSupply(), "L1 arzi == C kilidi");
-        assertEq(tl.totalSupply(), FACE - fee, "L1'de yalnizca saticinin bakiyesi kaldi");
+        assertEq(usdc.balanceOf(address(home)), usdcL1.totalSupply(), "L1 arzi == C kilidi");
+        assertEq(usdcL1.totalSupply(), FACE - fee, "L1'de yalnizca saticinin bakiyesi kaldi");
     }
 
     function test_Request_RevertUnrated() public {
@@ -236,20 +235,20 @@ contract FinancingTest is FinancingBase {
         // alıcı vadeden önce tam öder -> geçit tutarı satıcıya iletir, finansman iptal
         _topUp(buyer, FACE);
         vm.startPrank(buyer);
-        tl.approve(address(ledger), FACE);
+        usdcL1.approve(address(ledger), FACE);
         ledger.payEarly(id, FACE);
         vm.stopPrank();
         assertEq(uint8(_status(c)), uint8(OuroborosGateway.FStatus.Cancelled));
-        assertEq(tl.balanceOf(seller), FACE);
+        assertEq(usdcL1.balanceOf(seller), FACE);
         home.deliverOut(); // geç gelen avans
-        assertEq(tl.balanceOf(seller), FACE, "satici cift odeme almaz");
-        tl.deliverOut(); // avans havuza iade
+        assertEq(usdcL1.balanceOf(seller), FACE, "satici cift odeme almaz");
+        usdcL1.deliverOut(); // avans havuza iade
         // havuz REPAY'i advance kadar alır: pnl = 0
         (,, OuroborosPool.DStatus ds) = _deal(c);
         assertEq(uint8(ds), uint8(OuroborosPool.DStatus.Repaid));
         assertEq(pool.totalAssets(), LP_DEPOSIT);
         assertEq(pool.outstanding(), 0);
-        assertEq(mtry.balanceOf(address(home)), tl.totalSupply(), "L1 arzi == C kilidi");
+        assertEq(usdc.balanceOf(address(home)), usdcL1.totalSupply(), "L1 arzi == C kilidi");
     }
 
     // ------------------------------------------------------------------ yetkisiz çağrılar
@@ -261,9 +260,9 @@ contract FinancingTest is FinancingBase {
         vm.prank(address(tp));
         vm.expectRevert(OuroborosGateway.Unauthorized.selector);
         gateway.receiveTeleporterMessage(CC, makeAddr("evil"), rej); // yanlış kaynak
-        vm.prank(address(tl));
+        vm.prank(address(usdcL1));
         vm.expectRevert(OuroborosGateway.Unauthorized.selector);
-        gateway.receiveTokens(CC, address(home), makeAddr("evil"), address(tl), 1, OuroborosMessages.encodeFund(bytes32(0), 1, 0));
+        gateway.receiveTokens(CC, address(home), makeAddr("evil"), address(usdcL1), 1, OuroborosMessages.encodeFund(bytes32(0), 1, 0));
         vm.expectRevert(OuroborosGateway.Unauthorized.selector);
         gateway.onRepaid(bytes32(0), 1);
         vm.expectRevert(OuroborosGateway.Unauthorized.selector);
@@ -279,7 +278,7 @@ contract FinancingTest is FinancingBase {
         pool.receiveTeleporterMessage(keccak256("other-l1"), address(gateway), req);
         vm.prank(address(home));
         vm.expectRevert(OuroborosPool.Unauthorized.selector);
-        pool.receiveTokens(L1, makeAddr("fake-remote"), address(gateway), address(mtry), 1, OuroborosMessages.encodeSimple(OuroborosMessages.MsgType.REPAY, bytes32(0)));
+        pool.receiveTokens(L1, makeAddr("fake-remote"), address(gateway), address(usdc), 1, OuroborosMessages.encodeSimple(OuroborosMessages.MsgType.REPAY, bytes32(0)));
     }
 
     function test_Ledger_GatewayHooksOnlyGateway() public {
@@ -296,9 +295,9 @@ contract FinancingTest is FinancingBase {
     function test_LPGating_DepositAndShareTransfer() public {
         address rando = makeAddr("rando");
         vm.prank(admin);
-        mtry.mint(rando, 10e18);
+        usdc.mint(rando, 10e18);
         vm.startPrank(rando);
-        mtry.approve(address(pool), 10e18);
+        usdc.approve(address(pool), 10e18);
         vm.expectRevert(OuroborosPool.NotLP.selector);
         pool.deposit(10e18, rando);
         vm.stopPrank();
@@ -322,24 +321,24 @@ contract FinancingTest is FinancingBase {
 
     /// @notice Klasik ERC-4626 enflasyon saldırısı: saldırgan 1 wei yatırıp büyük bağış yapar.
     function test_InflationAttack_Unprofitable() public {
-        OuroborosPool fresh = new OuroborosPool(admin, IERC20(address(mtry)), ITeleporterMessenger(address(tp)), IERC20TokenTransferrer(address(home)));
+        OuroborosPool fresh = new OuroborosPool(admin, IERC20(address(usdc)), ITeleporterMessenger(address(tp)), IERC20TokenTransferrer(address(home)));
         address attacker = makeAddr("attacker");
         address victim = makeAddr("victim");
         vm.startPrank(admin);
         fresh.grantRole(fresh.LP_ROLE(), attacker);
         fresh.grantRole(fresh.LP_ROLE(), victim);
-        mtry.mint(attacker, 100_000e18 + 1);
-        mtry.mint(victim, 100_000e18);
+        usdc.mint(attacker, 100_000e18 + 1);
+        usdc.mint(victim, 100_000e18);
         vm.stopPrank();
 
         vm.startPrank(attacker);
-        mtry.approve(address(fresh), type(uint256).max);
+        usdc.approve(address(fresh), type(uint256).max);
         fresh.deposit(1, attacker);
-        mtry.transfer(address(fresh), 100_000e18); // bağış
+        usdc.transfer(address(fresh), 100_000e18); // bağış
         vm.stopPrank();
 
         vm.startPrank(victim);
-        mtry.approve(address(fresh), type(uint256).max);
+        usdc.approve(address(fresh), type(uint256).max);
         uint256 vShares = fresh.deposit(100_000e18, victim);
         vm.stopPrank();
         assertGt(vShares, 0, "kurban pay alir");
@@ -349,17 +348,5 @@ contract FinancingTest is FinancingBase {
         uint256 got = fresh.redeem(aShares, attacker, attacker);
         assertLt(got, 100_000e18 + 1, "saldirgan kar edemez");
         assertApproxEqRel(fresh.previewRedeem(fresh.balanceOf(victim)), 100_000e18, 1e15, "kurban ~tum parasini korur");
-    }
-
-    function test_MockTRY_FaucetCooldown() public {
-        address u = makeAddr("u");
-        vm.startPrank(u);
-        mtry.faucet();
-        vm.expectRevert(MockTRY.FaucetCooldown.selector);
-        mtry.faucet();
-        vm.warp(block.timestamp + 1 hours + 1);
-        mtry.faucet();
-        vm.stopPrank();
-        assertEq(mtry.balanceOf(u), 2_000_000e18);
     }
 }

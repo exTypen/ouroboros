@@ -1,15 +1,15 @@
 # contracts/
 
-Ouroboros kontratları (Foundry). Kurulum: `./setup-deps.sh && forge build && forge test` (48 test).
+Ouroboros contracts (Foundry). Setup: `./setup-deps.sh && forge build && forge test` (47 tests).
 
-| Kontrat | Zincir | Görev |
+| Contract | Chain | Role |
 |---|---|---|
-| `src/l1/OuroborosRegistry.sol` | Ouroboros L1 | Firma kaydı (KYB), TxAllowList + NativeMinter bağlantısı, mahsup politikası, risk sınıfı, bayraklar |
-| `src/l1/OuroborosLedger.sol` | Ouroboros L1 | Fatura borçları, çok taraflı mahsup (`settleCycle`), vadede ödeme, uyuşmazlık, temerrüt |
-| `src/l1/OuroborosGateway.sol` | Ouroboros L1 | Finansman talebi (ICM), avans alımı (ICTT), holdback, geri ödeme |
-| `src/cchain/OuroborosPool.sol` | C-Chain | ERC-4626 finansör havuzu, otomatik kredi kararı |
-| `src/cchain/MockTRY.sol` | C-Chain | Test TL'si (mock) |
-| `src/shared/OuroborosMessages.sol` | ikisi | ICM/ICTT mesaj formatı |
+| `src/l1/OuroborosRegistry.sol` | Ouroboros L1 | Firms (KYB), TxAllowList + NativeMinter hooks, netting consent, risk tier, flags |
+| `src/l1/OuroborosLedger.sol` | Ouroboros L1 | Invoice obligations, multilateral netting (`settleCycle`), payment at maturity, disputes, default |
+| `src/l1/OuroborosGateway.sol` | Ouroboros L1 | Early-payment request (ICM), advance (ICTT), holdback, repayment |
+| `src/cchain/OuroborosPool.sol` | C-Chain | ERC-4626 financier pool, rule-based financing decision |
+| `src/shared/OuroborosMessages.sol` | both | ICM/ICTT message format |
 
-ICTT için resmi `ERC20TokenHome` / `ERC20TokenRemote` (ava-labs/icm-contracts) kullanılır. Dağıtım:
-`script/Deploy.s.sol` (`--skip-simulation` zorunlu; ayrıntı kök dizindeki `README-DEV.md`).
+ICTT uses the official `ERC20TokenHome` / `ERC20TokenRemote` from ava-labs/icm-contracts. The stablecoin is Circle's Fuji USDC. Deploying: `script/Deploy.s.sol` (`--skip-simulation` is required; see `README-DEV.md` at the root).
+
+Comments inside the deployed sources are left as deployed so the verified source on the explorer stays reproducible from this repo.

@@ -8,7 +8,7 @@ import {ITeleporterReceiver} from "@teleporter/ITeleporterReceiver.sol";
 import {IERC20SendAndCallReceiver} from "@ictt/interfaces/IERC20SendAndCallReceiver.sol";
 import {SendAndCallInput, SendTokensInput} from "@ictt/interfaces/ITokenTransferrer.sol";
 
-/// @notice Basit ERC20 (L1 tarafı testlerinde TL token).
+/// @notice Basit ERC20 (L1 tarafı testlerinde stabil coin).
 contract MockERC20 is ERC20 {
     constructor(string memory n, string memory s) ERC20(n, s) {}
 
@@ -85,7 +85,7 @@ contract MockTokenHome {
         revert("not used");
     }
 
-    /// @notice Basit köprüleme (ICTT `send`): C-Chain TL kilitlenir, L1'de aynı miktar basılır.
+    /// @notice Basit köprüleme (ICTT `send`): C-Chain USDC kilitlenir, L1'de aynı miktar basılır.
     ///         Firmaların "tek bakiye"ye para yatırması bu yoldan olur. Anında teslim (test kolaylığı).
     function bridgeTo(address to, uint256 amount) external {
         asset.transferFrom(msg.sender, address(this), amount);
@@ -135,7 +135,7 @@ contract MockTokenRemote is ERC20 {
     Pending[] public outbound; // remote -> home
     uint256 public outHead;
 
-    constructor(MockTokenHome home_, bytes32 remoteChain_) ERC20("Ouroboros TL (L1)", "TRY.d") {
+    constructor(MockTokenHome home_, bytes32 remoteChain_) ERC20("Ouroboros USDC (L1)", "USDC.d") {
         home = home_;
         remoteChain = remoteChain_;
     }
@@ -178,7 +178,7 @@ contract MockTokenRemote is ERC20 {
         _mint(to, amount);
     }
 
-    /// @notice Testlerde firmalara L1 TL bakiyesi vermek için. UYARI: köprü kilidini atlar,
+    /// @notice Testlerde firmalara L1 USDC.d bakiyesi vermek için. UYARI: köprü kilidini atlar,
     ///         "L1 arzı == C kilidi" değişmezini bozar; yalnızca köprüden bağımsız ledger testlerinde kullanın.
     function testMint(address to, uint256 amount) external {
         _mint(to, amount);

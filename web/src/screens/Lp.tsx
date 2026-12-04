@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { decodeEventLog, erc20Abi, formatUnits, toEventSelector, type Abi, type Address, type Hex } from "viem";
 import { D, pubC, write } from "../chain";
-import { num, parseUsdc, pct, usdc } from "../fmt";
+import { parseUsdc, pct, usdc } from "../fmt";
 import { TrendingUp, Wallet } from "lucide-react";
 import { Amount, Badge, Card, Empty, Meter, Metric, PageHead, TxButton } from "../ui";
 import poolAbi from "../abi/OuroborosPool.json";

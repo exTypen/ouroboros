@@ -38,3 +38,5 @@ contracts/deployments/local/
 web/data/demo-keys.json
 relayer-identity/
 relayer-db/
+*.recovery.lock
+engine/plan.json

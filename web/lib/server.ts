@@ -1,4 +1,4 @@
-// Sunucu tarafı (Vercel fonksiyonları): L1'i operatör erişimiyle okur, firmaya yalnızca kendi verisini döner.
+// Sunucu tarafı (API uç noktaları): L1'i operatör erişimiyle okur, firmaya yalnızca kendi verisini döner.
 // Gizlilik modeli: tarayıcı L1'i okuyamaz (rpc-gate'te eth_call/getLogs kapalı); okuma bu API'den, imzalı oturumla.
 import { createPublicClient, http, parseAbiItem, verifyMessage, type Address, type Hex } from "viem";
 import { readFileSync, existsSync } from "node:fs";

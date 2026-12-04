@@ -29,7 +29,7 @@ contract EngineFixtureTest is Test {
         );
         vm.startPrank(admin);
         registry = new OuroborosRegistry(admin, address(0), address(0));
-        ledger = new OuroborosLedger(admin, new MockERC20("TL", "TL"), registry);
+        ledger = new OuroborosLedger(admin, new MockERC20("USDC", "USDC"), registry);
         ledger.grantRole(ledger.ATTESTER_ROLE(), admin);
         for (uint256 i; i < nFirms; ++i) {
             firms.push(address(uint160(0xD0A0 + i)));

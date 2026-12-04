@@ -3,10 +3,10 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Ouroboros arayüzü (Vite + React + viem) ve Vercel API fonksiyonları",
+  "description": "Ouroboros arayüzü (Vite + React + viem) ve API sunucusu",
   "scripts": {
     "dev": "vite",
-    "dev:api": "tsx scripts/dev-api.ts",
+    "dev:api": "tsx server/index.ts",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "sync-engine": "for f in types validate planner calldata; do cp ../engine/src/$f.ts lib/engine/; done",

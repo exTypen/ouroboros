@@ -9,7 +9,7 @@ import {MockERC20} from "./mocks/CrossChainMocks.sol";
 contract LedgerBase is Test {
     OuroborosRegistry registry;
     OuroborosLedger ledger;
-    MockERC20 tl;
+    MockERC20 usdc;
 
     address admin = makeAddr("admin");
     address attester = makeAddr("attester");
@@ -24,10 +24,10 @@ contract LedgerBase is Test {
     function setUp() public virtual {
         vm.warp(1_800_000_000);
         due = uint64(block.timestamp + 30 days);
-        tl = new MockERC20("TL", "TL");
+        usdc = new MockERC20("USDC", "USDC");
         vm.startPrank(admin);
         registry = new OuroborosRegistry(admin, address(0), address(0));
-        ledger = new OuroborosLedger(admin, tl, registry);
+        ledger = new OuroborosLedger(admin, usdc, registry);
         registry.grantRole(registry.FLAGGER_ROLE(), address(ledger));
         ledger.grantRole(ledger.ATTESTER_ROLE(), attester);
         registry.onboard(A, keccak256("vknA"), 2);
@@ -262,9 +262,9 @@ contract OuroborosLedgerTest is LedgerBase {
     function test_PayDue_TekBakiyedenIkiAlacakliya() public {
         bytes32 ab = _attest("AB", A, B, 100e18, due);
         bytes32 ac = _attest("AC", A, C, 50e18, due);
-        tl.mint(A, 150e18);
+        usdc.mint(A, 150e18);
         vm.prank(A);
-        tl.approve(address(ledger), type(uint256).max); // "vadede otomatik öde" yetkisi
+        usdc.approve(address(ledger), type(uint256).max); // "vadede otomatik öde" yetkisi
         vm.expectRevert(OuroborosLedger.NotDue.selector);
         ledger.payDue(ab);
         vm.warp(due);
@@ -272,17 +272,17 @@ contract OuroborosLedgerTest is LedgerBase {
         ledger.payDue(ab);
         ledger.payDue(ac);
         vm.stopPrank();
-        assertEq(tl.balanceOf(B), 100e18);
-        assertEq(tl.balanceOf(C), 50e18);
-        assertEq(tl.balanceOf(A), 0);
+        assertEq(usdc.balanceOf(B), 100e18);
+        assertEq(usdc.balanceOf(C), 50e18);
+        assertEq(usdc.balanceOf(A), 0);
         assertEq(ledger.openPayable(A), 0);
     }
 
     function test_PayDue_RevertInsufficientBalance() public {
         bytes32 ab = _attest("AB", A, B, 100e18, due);
-        tl.mint(A, 10e18);
+        usdc.mint(A, 10e18);
         vm.prank(A);
-        tl.approve(address(ledger), type(uint256).max);
+        usdc.approve(address(ledger), type(uint256).max);
         vm.warp(due);
         vm.expectRevert();
         ledger.payDue(ab);
@@ -291,13 +291,13 @@ contract OuroborosLedgerTest is LedgerBase {
 
     function test_PayEarly_Partial() public {
         bytes32 ab = _attest("AB", A, B, 100e18, due);
-        tl.mint(A, 100e18);
+        usdc.mint(A, 100e18);
         vm.startPrank(A);
-        tl.approve(address(ledger), 30e18);
+        usdc.approve(address(ledger), 30e18);
         ledger.payEarly(ab, 30e18);
         vm.stopPrank();
         assertEq(ledger.getObligation(ab).remaining, 70e18);
-        assertEq(tl.balanceOf(B), 30e18);
+        assertEq(usdc.balanceOf(B), 30e18);
     }
 
     function test_MarkPaidOffchain_OnlyCreditor() public {
