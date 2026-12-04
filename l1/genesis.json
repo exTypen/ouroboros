@@ -1,0 +1,93 @@
+{
+  "config": {
+    "berlinBlock": 0,
+    "byzantiumBlock": 0,
+    "chainId": 487731,
+    "constantinopleBlock": 0,
+    "eip150Block": 0,
+    "eip155Block": 0,
+    "eip158Block": 0,
+    "feeConfig": {
+      "gasLimit": 8000000,
+      "targetBlockRate": 2,
+      "minBaseFee": 25000000000,
+      "targetGas": 40000000,
+      "baseFeeChangeDenominator": 36,
+      "minBlockGasCost": 0,
+      "maxBlockGasCost": 1000000,
+      "blockGasCostStep": 200000
+    },
+    "homesteadBlock": 0,
+    "istanbulBlock": 0,
+    "londonBlock": 0,
+    "muirGlacierBlock": 0,
+    "petersburgBlock": 0,
+    "txAllowListConfig": {
+      "blockTimestamp": 1796379446,
+      "adminAddresses": [
+        "0x10613D886ace8F8DaAccb038FB0DcbedB8C6197A"
+      ],
+      "enabledAddresses": [
+        "0x618FEdD9A45a8C456812ecAAE70C671c6249DfaC",
+        "0xC4A778a75cAF0EEb7df6abfbC3E6A0D5A733F553"
+      ]
+    },
+    "contractDeployerAllowListConfig": {
+      "blockTimestamp": 1796379446,
+      "adminAddresses": [
+        "0x10613D886ace8F8DaAccb038FB0DcbedB8C6197A"
+      ],
+      "enabledAddresses": [
+        "0x618FEdD9A45a8C456812ecAAE70C671c6249DfaC",
+        "0xC4A778a75cAF0EEb7df6abfbC3E6A0D5A733F553"
+      ]
+    },
+    "contractNativeMinterConfig": {
+      "blockTimestamp": 1796379446,
+      "adminAddresses": [
+        "0x10613D886ace8F8DaAccb038FB0DcbedB8C6197A"
+      ]
+    },
+    "feeManagerConfig": {
+      "blockTimestamp": 1796379446,
+      "adminAddresses": [
+        "0x10613D886ace8F8DaAccb038FB0DcbedB8C6197A"
+      ]
+    },
+    "rewardManagerConfig": {
+      "blockTimestamp": 1796379446,
+      "adminAddresses": [
+        "0x10613D886ace8F8DaAccb038FB0DcbedB8C6197A"
+      ]
+    },
+    "warpConfig": {
+      "blockTimestamp": 1796379446,
+      "quorumNumerator": 67,
+      "requirePrimaryNetworkSigners": true
+    }
+  },
+  "nonce": "0x0",
+  "timestamp": "0x6b129336",
+  "extraData": "0x",
+  "gasLimit": "0x7a1200",
+  "difficulty": "0x0",
+  "mixHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "coinbase": "0x0000000000000000000000000000000000000000",
+  "alloc": {
+    "0x10613D886ace8F8DaAccb038FB0DcbedB8C6197A": {
+      "balance": "0x52B7D2DCC80CD2E4000000"
+    },
+    "0x618FEdD9A45a8C456812ecAAE70C671c6249DfaC": {
+      "balance": "0x8AC7230489E80000"
+    },
+    "0xC4A778a75cAF0EEb7df6abfbC3E6A0D5A733F553": {
+      "balance": "0x8AC7230489E80000"
+    }
+  },
+  "number": "0x0",
+  "gasUsed": "0x0",
+  "parentHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+  "baseFeePerGas": null,
+  "excessBlobGas": null,
+  "blobGasUsed": null
+}

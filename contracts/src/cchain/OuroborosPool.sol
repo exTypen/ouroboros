@@ -92,7 +92,7 @@ contract OuroborosPool is ERC4626, AccessControl, ReentrancyGuard, ITeleporterRe
         IERC20 asset_,
         ITeleporterMessenger teleporter_,
         IERC20TokenTransferrer tokenHome_
-    ) ERC4626(asset_) ERC20("Ouroboros Havuz Payi", "oTRY-LP") {
+    ) ERC4626(asset_) ERC20("Ouroboros Pool Share", "oUSDC-LP") {
         _grantRole(DEFAULT_ADMIN_ROLE, admin);
         _grantRole(RISK_ROLE, admin);
         _grantRole(LP_ROLE, admin);

@@ -1,0 +1,9 @@
+{
+  "ERC20TokenHome": "0xc599F6f65Ca1E262197fA5Ad08825704c862eD72",
+  "OuroborosPool": "0x8d5569b5685C47E586D89f4D0Ab2031d3C5205F4",
+  "Stable": "0x5425890298aed601595a70AB815c96711a31Bc65",
+  "blockchainID": "0x7fc93d85c6d62c5b2ac0b519c87010ea5294012d1e407030d6acd0021cac10d5",
+  "chainId": 43113,
+  "stableDecimals": 6,
+  "stableSymbol": "USDC"
+}

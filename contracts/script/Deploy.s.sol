@@ -9,7 +9,7 @@ import {ERC20TokenHome} from "@ictt/TokenHome/ERC20TokenHome.sol";
 import {ERC20TokenRemote} from "@ictt/TokenRemote/ERC20TokenRemote.sol";
 import {TokenRemoteSettings} from "@ictt/TokenRemote/interfaces/ITokenRemote.sol";
 import {TeleporterFeeInfo} from "@teleporter/ITeleporterMessenger.sol";
-import {MockTRY} from "../src/cchain/MockTRY.sol";
+import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {OuroborosPool} from "../src/cchain/OuroborosPool.sol";
 import {OuroborosRegistry} from "../src/l1/OuroborosRegistry.sol";
 import {OuroborosLedger} from "../src/l1/OuroborosLedger.sol";
@@ -46,6 +46,7 @@ contract AllowListMock {
 abstract contract Base is Script {
     address constant TELEPORTER = 0x253b2784c75e510dD0fF1da844684a1aC0aa5fcf;
     address constant WARP = 0x0200000000000000000000000000000000000005;
+    address constant FUJI_USDC = 0x5425890298aed601595a70AB815c96711a31Bc65; // Circle test USDC, 6 ondalık
 
     /// Gerçek blockchainID'yi RPC'den okur ve simülasyon için Warp/allowlist precompile'larını taklit eder.
     function _prepare(bool l1Precompiles) internal returns (bytes32 id) {
@@ -61,29 +62,33 @@ abstract contract Base is Script {
     }
 }
 
-/// 1) C-Chain (Fuji): MockTRY + ICTT ERC20TokenHome + OuroborosPool
-///    DEPLOYER_PK=0x.. TELEPORTER_REGISTRY_C=0xF86Cb19Ad8405AEFa7d09C778215D2Cb6eBfB228 \
+/// 1) C-Chain (Fuji): ICTT ERC20TokenHome + OuroborosPool, varlık = Circle'ın Fuji test USDC'si (STABLE ile değiştirilebilir)
+///    DEPLOYER_PK=0x.. TELEPORTER_REGISTRY_C=0xF86Cb19Ad8405AEFa7d09C778215D2Cb6eBfB228 [STABLE=0x..] \
 ///    forge script script/Deploy.s.sol:DeployCChain --rpc-url fuji --broadcast --skip-simulation --slow
 contract DeployCChain is Base {
     function run() external {
         uint256 pk = vm.envUint("DEPLOYER_PK");
         address me = vm.addr(pk);
         address registry = vm.envOr("TELEPORTER_REGISTRY_C", address(0xF86Cb19Ad8405AEFa7d09C778215D2Cb6eBfB228));
+        address stable = vm.envOr("STABLE", FUJI_USDC);
+        uint8 dec = IERC20Metadata(stable).decimals();
+        string memory sym = IERC20Metadata(stable).symbol();
         bytes32 cId = _prepare(false);
         vm.startBroadcast(pk);
-        MockTRY mtry = new MockTRY(me);
-        ERC20TokenHome home = new ERC20TokenHome(registry, me, 1, address(mtry), 18);
-        OuroborosPool pool = new OuroborosPool(me, IERC20(address(mtry)), ITeleporterMessenger(TELEPORTER), IERC20TokenTransferrer(address(home)));
+        ERC20TokenHome home = new ERC20TokenHome(registry, me, 1, stable, dec);
+        OuroborosPool pool = new OuroborosPool(me, IERC20(stable), ITeleporterMessenger(TELEPORTER), IERC20TokenTransferrer(address(home)));
         vm.stopBroadcast();
 
         string memory k = "c";
         vm.serializeUint(k, "chainId", block.chainid);
         vm.serializeBytes32(k, "blockchainID", cId);
-        vm.serializeAddress(k, "MockTRY", address(mtry));
+        vm.serializeAddress(k, "Stable", stable);
+        vm.serializeUint(k, "stableDecimals", dec);
+        vm.serializeString(k, "stableSymbol", sym);
         vm.serializeAddress(k, "ERC20TokenHome", address(home));
         string memory j = vm.serializeAddress(k, "OuroborosPool", address(pool));
         vm.writeJson(j, string.concat("deployments/cchain-", vm.toString(block.chainid), ".json"));
-        console2.log("MockTRY", address(mtry));
+        console2.log(sym, stable);
         console2.log("ERC20TokenHome", address(home));
         console2.log("OuroborosPool", address(pool));
     }
@@ -101,25 +106,10 @@ contract DeployL1 is Base {
         bytes32 cId = vm.parseJsonBytes32(c, ".blockchainID");
         address home = vm.parseJsonAddress(c, ".ERC20TokenHome");
         address pool = vm.parseJsonAddress(c, ".OuroborosPool");
-        address registryL1 = vm.envAddress("L1_TELEPORTER_REGISTRY");
-        address attester = vm.envOr("ATTESTER", me);
-        address fallbackC = vm.envOr("FALLBACK_C", me);
         bytes32 lId = _prepare(true);
 
         vm.startBroadcast(pk);
-        ERC20TokenRemote remote = new ERC20TokenRemote(
-            TokenRemoteSettings({
-                teleporterRegistryAddress: registryL1,
-                teleporterManager: me,
-                minTeleporterVersion: 1,
-                tokenHomeBlockchainID: cId,
-                tokenHomeAddress: home,
-                tokenHomeDecimals: 18
-            }),
-            "Ouroboros TL (L1)",
-            "TRY.d",
-            18
-        );
+        ERC20TokenRemote remote = _remote(me, cId, home, uint8(vm.parseJsonUint(c, ".stableDecimals")));
         OuroborosRegistry registry = new OuroborosRegistry(me, AvalanchePrecompiles.TX_ALLOW_LIST, AvalanchePrecompiles.NATIVE_MINTER);
         OuroborosLedger ledger = new OuroborosLedger(me, IERC20(address(remote)), registry);
         OuroborosGateway gateway = new OuroborosGateway(me, ITeleporterMessenger(TELEPORTER), ledger, registry, IERC20(address(remote)));
@@ -127,8 +117,8 @@ contract DeployL1 is Base {
         ledger.setGateway(address(gateway));
         registry.grantRole(registry.FLAGGER_ROLE(), address(ledger));
         registry.grantRole(registry.FLAGGER_ROLE(), me); // operatör konsolu: konkordato/haciz bayrağı
-        ledger.grantRole(ledger.ATTESTER_ROLE(), attester);
-        gateway.configure(OuroborosGateway.Remote({cChainBlockchainID: cId, pool: pool, tokenHome: home, fallbackRecipientC: fallbackC}));
+        ledger.grantRole(ledger.ATTESTER_ROLE(), vm.envOr("ATTESTER", me));
+        gateway.configure(OuroborosGateway.Remote({cChainBlockchainID: cId, pool: pool, tokenHome: home, fallbackRecipientC: vm.envOr("FALLBACK_C", me)}));
 
         // Registry onboard sırasında firmayı allowlist'e ekler ve 1 ORB gaz basar
         IAllowList(AvalanchePrecompiles.TX_ALLOW_LIST).setManager(address(registry));
@@ -150,6 +140,23 @@ contract DeployL1 is Base {
         console2.log("OuroborosRegistry", address(registry));
         console2.log("OuroborosLedger", address(ledger));
         console2.log("OuroborosGateway", address(gateway));
+    }
+
+    /// L1'deki köprü token'ı: C-Chain varlığıyla aynı ondalık (çarpan 1).
+    function _remote(address me, bytes32 cId, address home, uint8 dec) internal returns (ERC20TokenRemote) {
+        return new ERC20TokenRemote(
+            TokenRemoteSettings({
+                teleporterRegistryAddress: vm.envAddress("L1_TELEPORTER_REGISTRY"),
+                teleporterManager: me,
+                minTeleporterVersion: 1,
+                tokenHomeBlockchainID: cId,
+                tokenHomeAddress: home,
+                tokenHomeDecimals: dec
+            }),
+            "Ouroboros USDC (L1)",
+            "USDC.d",
+            dec
+        );
     }
 }
 
